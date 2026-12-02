@@ -31,7 +31,7 @@ from server.utils.brands import find_brand
 
 logger = logging.getLogger(__name__)
 
-MODEL_ID = os.getenv('MISTRAL_VISION_MODEL', 'mistral-large-latest').strip()
+MODEL_ID = os.getenv('MISTRAL_VISION_MODEL', 'pixtral-12b-2409').strip()
 API_URL = os.getenv('MISTRAL_VISION_URL', 'https://api.mistral.ai/v1/chat/completions').rstrip('/')
 API_KEY = os.getenv('MISTRAL_API_KEY', '').strip()
 TIMEOUT = float(os.getenv('MISTRAL_VISION_TIMEOUT', '60'))
@@ -65,33 +65,81 @@ def _data_url(path: Path) -> str:
     return f'data:{mime};base64,{payload}'
 
 
+def _extract_caption(content: Any) -> str:
+    """Extrait une légende textuelle propre depuis la réponse Mistral.
+
+    Certains modèles (mistral-large-latest avec reasoning) retournent une
+    liste d'objets {'type': 'thinking', 'thinking': [...]} au lieu d'une
+    string. On extrait le texte utile dans tous les cas.
+    """
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for item in content:
+            if isinstance(item, dict):
+                if item.get('type') == 'text' and item.get('text'):
+                    parts.append(str(item['text']))
+                elif item.get('type') == 'thinking':
+                    # Ignorer le raisonnement interne — on veut la réponse finale
+                    continue
+                elif 'text' in item:
+                    parts.append(str(item['text']))
+        if parts:
+            return ' '.join(parts).strip()
+        # Dernier recours : convertir la liste en string et nettoyer
+        return str(content).strip()
+    return str(content or '').strip()
+
+
 def analyze(path: Path) -> dict[str, Any]:
     if not API_KEY:
         raise RuntimeError('MISTRAL_API_KEY absente : nécessaire pour VISION_ENGINE=mistral')
     image = prepare_image(path)
     started = time.time()
-    payload = {
-        'model': MODEL_ID,
-        'temperature': 0,
-        'max_tokens': 220,
-        'messages': [{
-            'role': 'user',
-            'content': [
-                {'type': 'text', 'text': PROMPT},
-                {'type': 'image_url', 'image_url': _data_url(path)},
-            ],
-        }],
-    }
-    if SEED:
-        payload['random_seed'] = int(SEED)
-    response = requests.post(
-        API_URL,
-        headers={'Authorization': f'Bearer {API_KEY}', 'Accept': 'application/json'},
-        json=payload,
-        timeout=TIMEOUT,
-    )
-    response.raise_for_status()
-    caption = str(response.json()['choices'][0]['message']['content'] or '').strip()
+    # Format adapté à l'API Mistral Vision (/v1/visions/describe ou /v1/chat/completions)
+    # Si l'URL contient '/visions/describe', on utilise le format simple
+    # Sinon, on utilise le format chat/completions
+    if '/visions/describe' in API_URL:
+        payload = {
+            'model': MODEL_ID,
+            'image': _data_url(path),
+            'prompt': PROMPT,
+        }
+        if SEED:
+            payload['random_seed'] = int(SEED)
+        response = requests.post(
+            API_URL,
+            headers={'Authorization': f'Bearer {API_KEY}', 'Accept': 'application/json'},
+            json=payload,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        caption = _extract_caption(response.json().get('output', ''))
+    else:
+        # Format chat/completions
+        payload = {
+            'model': MODEL_ID,
+            'temperature': 0,
+            'max_tokens': 220,
+            'messages': [{
+                'role': 'user',
+                'content': [
+                    {'type': 'text', 'text': PROMPT},
+                    {'type': 'image_url', 'image_url': _data_url(path)},
+                ],
+            }],
+        }
+        if SEED:
+            payload['random_seed'] = int(SEED)
+        response = requests.post(
+            API_URL,
+            headers={'Authorization': f'Bearer {API_KEY}', 'Accept': 'application/json'},
+            json=payload,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        caption = _extract_caption(response.json()['choices'][0]['message']['content'])
     elapsed = time.time() - started
     logger.info('Mistral vision: %s en %.2fs', MODEL_ID, elapsed)
     return {
