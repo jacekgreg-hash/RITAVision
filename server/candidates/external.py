@@ -3,7 +3,7 @@ import os, time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
-from server.candidates.web_search import BraveSearchProvider,SearXNGSearchProvider,build_queries,domain_weight,extract_product_models
+from server.candidates.web_search import BraveSearchProvider,SearXNGSearchProvider,DuckDuckGoProvider,build_queries,domain_weight,extract_product_models
 from server.candidates.visual_web import score_image
 from server.candidates.engine import clean,tokens,similarity
 from server.candidates.llm_extractor import extract as llm_extract, MAX_ITEMS as LLM_MAX_ITEMS
@@ -49,7 +49,7 @@ EXTERNAL_IMAGE_WORKERS=int(os.getenv('EXTERNAL_IMAGE_WORKERS','4'))
 EXTERNAL_MAX_IMAGES=int(os.getenv('EXTERNAL_MAX_IMAGES','24'))
 
 def search_external(vision,ocr_text,query_image=None,provider=None,fallback=None,limit=8):
-    queries=build_queries(vision,ocr_text); primary=provider or SearXNGSearchProvider(); emergency=fallback or BraveSearchProvider(); used=[]; raw=[]; errors=[]; imgs=[]
+    queries=build_queries(vision,ocr_text); primary=provider or SearXNGSearchProvider(); emergency=fallback or BraveSearchProvider(); ddg=DuckDuckGoProvider(); used=[]; raw=[]; errors=[]; imgs=[]
     if primary.enabled:
         used.append(primary.name)
         for q in queries:
@@ -63,8 +63,14 @@ def search_external(vision,ocr_text,query_image=None,provider=None,fallback=None
         for q in queries:
             try: raw.extend(emergency.search(q))
             except Exception as e: errors.append(f"{emergency.name}: {type(e).__name__}: {e}")
-    if not primary.enabled and not emergency.enabled:
-        return {'statut':'desactive','provider_principal':primary.name,'providers_utilises':[],'queries':queries,'resultats':[],'images':[],'candidats':[],'erreurs':['SEARXNG_URL absent et BRAVE_SEARCH_API_KEY absent'],'brave_role':'secours_uniquement','llm_extraction':{'statut':'non_execute'},'meta':{'nb_requetes':0}}
+    # Fallback DuckDuckGo (gratuit, sans clé) si SearXNG et Brave sont indisponibles
+    if not raw and ddg.enabled:
+        used.append(ddg.name)
+        for q in queries:
+            try: raw.extend(ddg.search(q))
+            except Exception as e: errors.append(f"{ddg.name}: {type(e).__name__}: {e}")
+    if not primary.enabled and not emergency.enabled and ddg.enabled and not raw:
+        return {'statut':'desactive','provider_principal':primary.name,'providers_utilises':[],'queries':queries,'resultats':[],'images':[],'candidats':[],'erreurs':['Aucun provider de recherche disponible (SearXNG, Brave, DuckDuckGo tous inaccessibles)'],'brave_role':'secours_uniquement','llm_extraction':{'statut':'non_execute'},'meta':{'nb_requetes':0}}
 
     byurl={r.url:r for r in raw}; byimg={r.image_url:r for r in imgs}; brand=str(vision.get('marque') or '')
     images_pool=list(byimg.values())[:EXTERNAL_MAX_IMAGES]

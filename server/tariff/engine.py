@@ -68,6 +68,41 @@ def _family_for(nature: str) -> tuple[str, dict] | tuple[None, None]:
     return None, None
 
 
+# Mots vides à retirer d'une légende pour en extraire les mots-clés utiles.
+_MOTS_VIDES_LEGENDE = {
+    'cet', 'cette', 'ces', 'image', 'photo', 'photographie', 'figure', 'montre',
+    'avec', 'sans', 'sur', 'dans', 'sous', 'une', 'un', 'des', 'les', 'le', 'la',
+    'de', 'du', 'et', 'en', 'au', 'aux', 'est', 'sont', 'que', 'qui', 'this', 'the',
+    'shows', 'showing', 'picture', 'visible', 'partiellement', 'partiellement',
+    'accompagné', 'accompagnée', 'accompagnant', 'portant', 'inscrit', 'inscrite',
+    'écrit', 'écrite', 'permettant', 'identifier', 'précisément', 'marchandise',
+    'aucun', 'autre', 'élément', 'détail', 'caractéristique', 'distinctive',
+    # Couleurs et matières communes : sources de faux positifs dans la nomenclature
+    # (ex: "blanc" -> chocolat blanc 1704, "gris" -> ...)
+    'blanc', 'blanche', 'noir', 'noire', 'gris', 'grise', 'rouge', 'vert', 'verte',
+    'bleu', 'bleue', 'jaune', 'orange', 'rose', 'marron', 'beige', 'doré', 'dore',
+    'argenté', 'argent', 'black', 'white', 'grey', 'gray', 'red', 'green', 'blue',
+    'yellow', 'orange', 'pink', 'brown', 'beige', 'gold', 'silver', 'cercle',
+    'bande', 'verticale', 'logo', 'texte', 'mot', 'inscription', 'forme', 'objet',
+    # V3.9.2 : mots de légende qui matchent des positions TARIC sans rapport
+    'nature', 'physique', 'chimiques', 'chimique', 'précisément', 'permettant',
+    'identifier', 'marchandise', 'élément', 'aucun', 'sa', 'son',
+}
+
+
+def _mots_cles_legende(caption: str) -> str:
+    """Extrait les mots-clés utiles d'une légende pour la recherche par désignation.
+
+    « Cette image montre un logo avec le texte WEDO » -> « logo texte WEDO »
+    """
+    mots = []
+    for mot in re.split(r'[^0-9a-zA-ZÀ-ÿ\-]+', str(caption or '')):
+        m = mot.strip().lower()
+        if len(m) >= 3 and m not in _MOTS_VIDES_LEGENDE:
+            mots.append(mot.strip())
+    return ' '.join(mots[:8]) if mots else str(caption or '')
+
+
 # Éléments SECONDAIRES nommés juste avant une matière : celle-ci ne définit pas
 # la pièce qui départage (mesuré au banc §26 : « semelle extérieure en
 # caoutchouc » faisait classer la TIGE en caoutchouc ; « renforts en cuir » en
@@ -121,11 +156,20 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         # nomenclature officielle (§9 : proposer des candidats plutôt que
         # d'abandonner) — preuve faible, à départager par l'utilisateur (§29).
         result['raison'] = 'nature de la marchandise inconnue ou hors familles couvertes par la base'
-        texts = [nature,
+        # Si la nature (objet) est vide, on nettoie la légende pour extraire les
+        # mots-clés utiles (évite que "Cette image montre un logo..." pollue la
+        # recherche par désignation avec des mots comme "blanc" -> chocolat blanc).
+        if nature:
+            nature_txt = nature
+            caption_txt = caption
+        else:
+            nature_txt = _mots_cles_legende(caption)
+            caption_txt = _mots_cles_legende(caption)  # légende nettoyée, pas la brute
+        texts = [nature_txt,
                  str(produit.get('caracteristiques') or []),
                  str(produit.get('matiere_composition') or ''),
                  str(produit.get('usage_fonction') or ''),
-                 caption] + list(ocr_text or [])
+                 caption_txt] + list(ocr_text or [])
         recherche = rechercher(texts)
         if recherche['candidats']:
             result['statut'] = 'candidats_a_departager'

@@ -31,6 +31,17 @@ STOPWORDS = {
     'avec', 'sans', 'pour', 'dans', 'des', 'les', 'une', 'son', 'sa', 'ses', 'aux', 'au', 'ce', 'cette', 'ces',
     'autre', 'autres', 'plus', 'tres', 'tres', 'faits', 'fait', 'main', 'mains', 'pair', 'paires', 'set',
     'piece', 'pieces', 'partie', 'parties', 'types', 'type', 'sorte', 'sortes', 'meme', 'memes', 'specialement',
+    # V3.9.2 : couleurs et descripteurs visuels sans valeur douanière — sources de
+    # faux positifs ("blanc" -> chocolat blanc 1704, "gris" -> ardoises, etc.)
+    'blanc', 'blanche', 'blanchie', 'noir', 'noire', 'gris', 'grise', 'rouge', 'rouges',
+    'vert', 'verte', 'verts', 'bleu', 'bleue', 'jaune', 'orange', 'rose', 'marron',
+    'beige', 'dore', 'doree', 'argente', 'argentee', 'clair', 'claire', 'fonce', 'foncee',
+    'black', 'white', 'grey', 'gray', 'red', 'green', 'blue', 'yellow', 'pink',
+    'brown', 'beige', 'gold', 'silver', 'light', 'dark', 'pale',
+    # V3.9.2 : mots de légende qui polluent la recherche par désignation
+    'image', 'photo', 'photographie', 'montre', 'logo', 'texte', 'cercle', 'bande',
+    'visible', 'partiellement', 'accompagne', 'accompagnee', 'portant', 'inscrit',
+    'inscrite', 'ecrit', 'ecrite', 'forme', 'objet', 'mot', 'inscription',
     'specifie', 'specifiees', 'utilisés', 'utilises', 'utilise', 'notamment', 'comporte', 'comportant',
     'peut', 'etre', 'sous', 'leur', 'leurs', 'dont', 'dont', 'et', 'est', 'que', 'qui', 'quo',
     # anglais (la légende/OCR peuvent être en anglais)
@@ -95,7 +106,11 @@ def _vocabulaire(texte: str) -> list[str]:
     vus = set()
     for mot in re.split(r'[^0-9a-zA-ZÀ-ÿ-]+', str(texte or '')):
         n = _normalise(mot)
-        if len(n) < LONGUEUR_MIN or n in STOPWORDS or n in vus:
+        if len(n) < LONGUEUR_MIN or n in vus:
+            continue
+        # Tester aussi la forme plurielle (la normalisation retire le 's'/'x'
+        # final : "gris" -> "gri", donc on teste "gri" et "gris" dans STOPWORDS)
+        if n in STOPWORDS or (n + 's') in STOPWORDS or (n + 'x') in STOPWORDS:
             continue
         vus.add(n)
         mots.append(n)

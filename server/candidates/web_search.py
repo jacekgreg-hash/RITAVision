@@ -67,6 +67,47 @@ class BraveSearchProvider:
         rows=((r.json().get("web") or {}).get("results") or [])
         return [WebResult(str(x.get("title") or ""),str(x.get("url") or ""),str(x.get("description") or ""),urlparse(str(x.get("url") or "")).netloc.lower()) for x in rows if x.get("url") and x.get("title")]
 
+
+class DuckDuckGoProvider:
+    """Provider gratuit sans clé API : scraping léger de DuckDuckGo HTML.
+
+    Utilisé comme fallback quand ni SearXNG ni Brave ne sont configurés,
+    pour que la recherche externe reste active par défaut.
+    """
+    name = "duckduckgo_html"
+    DDG_URL = "https://html.duckduckgo.com/html/"
+    def __init__(self, count: int = 8):
+        self.count = max(1, min(int(count), 20))
+    @property
+    def enabled(self) -> bool: return True  # toujours disponible, pas de clé requise
+    def search(self, query: str) -> list[WebResult]:
+        if not query.strip(): return []
+        try:
+            r = requests.post(self.DDG_URL, data={"q": query[:600]}, timeout=TIMEOUT,
+                              headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+            r.raise_for_status()
+            html = r.text
+            out = []
+            # Parse les résultats : <a class="result__a" href="...">title</a> + <a class="result__snippet">...</a>
+            for m in re.finditer(r'<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, re.S):
+                url = m.group(1)
+                title = re.sub(r'<[^>]+>', '', m.group(2)).strip()
+                # DDG encode l'URL dans un redirect : uddg=<url encodée>
+                if 'uddg=' in url:
+                    from urllib.parse import unquote, urlparse as _up
+                    qs = _up(url).query
+                    for param in qs.split('&'):
+                        if param.startswith('uddg='):
+                            url = unquote(param[5:])
+                            break
+                if not url.startswith(('http://', 'https://')): continue
+                if not title: continue
+                out.append(WebResult(title, url, "", urlparse(url).netloc.lower()))
+                if len(out) >= self.count: break
+            return out
+        except Exception:
+            return []
+
 def build_queries(vision: dict, ocr_text: list[str]) -> list[str]:
     brand=str(vision.get("marque") or "").strip()
     obj=str(vision.get("objet") or "").strip()
@@ -90,6 +131,20 @@ def build_queries(vision: dict, ocr_text: list[str]) -> list[str]:
             candidate=str(text).strip()
             if re.search(r"[A-Za-z]\s*[- ]\s*\d{2,}", candidate) or re.search(r"[A-Za-z]{1,6}\s+\d{2,}[A-Za-z0-9-]*", candidate):
                 queries.append(f"{obj} {candidate}")
+    # V3.9.2 : ni marque ni objet (ex: logo seul) — utiliser l'OCR et la légende brute
+    # pour générer au moins une requête de recherche externe.
+    if not brand and not obj:
+        for text in (ocr_text or [])[:3]:
+            candidate = str(text).strip()
+            if len(candidate) >= 2 and re.search(r"[A-Za-z0-9]", candidate):
+                queries.append(candidate)
+        legende = str(vision.get("objet_legende") or vision.get("caption") or "").strip()
+        if legende:
+            # Extraire les 3-4 premiers mots significatifs de la légende
+            mots = [m for m in re.split(r"\s+", legende) if len(m) >= 3 and m.lower() not in (
+                "cet", "cette", "image", "photo", "montre", "avec", "sur", "dans", "une", "des", "les")]
+            if mots:
+                queries.append(" ".join(mots[:4]))
     out=[]; seen=set()
     for q in queries:
         q=re.sub(r"\s+"," ",q).strip()

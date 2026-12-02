@@ -187,7 +187,11 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
     phrase = short_object_phrase(caption)
     category = object_category(caption)
     fast['objet_legende'] = phrase
-    fast['objet'] = category or phrase
+    # Si aucune catégorie n'est reconnue, on ne met PAS la phrase longue comme
+    # objet : ce texte pollue la recherche par désignation du moteur tarifaire
+    # (ex: "Cette image montre un logo..." donnait des plans d'architecte 4906).
+    # L'objet reste None ; la légende et l'OCR servent de preuves texte ailleurs.
+    fast['objet'] = category
 
     colors = _collect(low, _COLORS)
     fast['couleurs'] = colors
