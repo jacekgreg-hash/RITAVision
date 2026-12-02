@@ -3,10 +3,11 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv()  # Charge .env
+load_dotenv('.env.local', override=True)  # Charge .env.local et écrase les valeurs de .env
 from server.api.routes import router, APP_VERSION
-from server.security.middleware import SecurityMiddleware
 
 logger = logging.getLogger('rita')
 
@@ -17,7 +18,7 @@ async def lifespan(app: FastAPI):
     # RITA_PRELOAD=0 pour désactiver ; un échec n'empêche pas l'API de démarrer.
     # V2.14 : le préchargement ne concerne que le moteur local — inutile si
     # VISION_ENGINE=mistral (aucun modèle à charger, l'appel se fera à la demande).
-    if os.getenv('RITA_PRELOAD', '1') != '0' and os.getenv('VISION_ENGINE', 'florence') != 'mistral':
+    if os.getenv('RITA_PRELOAD', '1') != '0' and os.getenv('VISION_ENGINE', 'mistral') != 'mistral':
         try:
             from server.vision.florence import load_model
             load_model()
@@ -27,6 +28,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title='RITA Vision API', version=APP_VERSION + '-moteurs-interchangeables', lifespan=lifespan)
+
+# Configurer CORS pour permettre les requêtes depuis Flutter Web.
+# allow_origins=["*"] avec allow_credentials=False : compatible avec l'auth
+# par clé API (header X-API-Key, pas de cookies). Si l'auth passait un jour
+# par cookies, il faudrait restreindre allow_origins.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Ajouter les middlewares de sécurité
 # Pour FastAPI, les middlewares doivent être ajoutés avant include_router

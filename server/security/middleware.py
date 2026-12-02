@@ -115,7 +115,7 @@ class SecurityMiddleware:
     
     def _is_public_path(self, path: str) -> bool:
         """Vérifie si le chemin est public (pas d'auth requise)."""
-        public_paths = {'/health', '/docs', '/openapi.json'}
+        public_paths = {'/health', '/api/v1/health', '/docs', '/openapi.json'}
         return any(path.startswith(p) for p in public_paths)
 
 

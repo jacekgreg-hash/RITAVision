@@ -20,7 +20,7 @@ import os
 MODEL = os.getenv('VISION_ENGINE', 'mistral')  # Default engine, not actual model
 
 router=APIRouter()
-APP_VERSION='3.8.0'
+APP_VERSION='3.9.1'
 VERSION=(f'RITA Vision V{APP_VERSION} — moteurs interchangeables '
          f'(vision: {os.getenv("VISION_ENGINE","florence")}, ocr: {os.getenv("OCR_ENGINE","paddle")}, '
          f'llm: {os.getenv("TEXT_LLM_PROVIDER","ollama")}) + SearXNG + fusion de preuves')
@@ -33,6 +33,7 @@ _candidate_decision=candidate_decision
 _apply_candidate_decision_to_produit=apply_candidate_decision_to_produit
 
 @router.get('/health')
+@router.get('/api/v1/health')
 def health():
     from server.security.auth import AUTH_ENABLED
     from server.security.rate_limit import RATE_LIMIT
@@ -118,6 +119,7 @@ def analysis(image: UploadFile=File(...), origine: str=Form(None)):
         response['decision_candidat']=decision
         response['recherche_externe']=external_search
         response['ocr_details']=ocr_detail
+        response['caption_raw']=vision.get('caption_raw')
         response['perception']={'legende':vision['fast'].get('caption'),'objet_legende':vision['fast'].get('objet_legende'),
                                 'marque_source':vision['fast'].get('marque_source'),'couleurs':vision['fast'].get('couleurs')}
         

@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv()  # .env.local est chargé par server/main.py au démarrage
 TIMEOUT = 15
 
 @dataclass

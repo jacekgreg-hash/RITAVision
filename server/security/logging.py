@@ -66,7 +66,7 @@ class AccessLogMiddleware:
         query_params = dict(request.query_params)
         
         # Ne pas logger les endpoints de santé
-        if path in ('/health', '/docs', '/openapi.json', '/favicon.ico'):
+        if path in ('/health', '/api/v1/health', '/docs', '/openapi.json', '/favicon.ico'):
             return await call_next(request)
         
         # Corps de la requête (optionnel, désactivé par défaut pour RGPD)

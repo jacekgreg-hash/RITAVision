@@ -4,7 +4,7 @@ from typing import Any
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv()  # .env.local est chargé par server/main.py au démarrage
 
 # V2.14 : le fournisseur du LLM texte est interchangeable (§4 du cahier des charges).
 #   ollama  : moteur local (défaut — gratuit, hors ligne, confidentiel) ;

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from server.security.auth import AUTH_ENABLED, EXPECTED_API_KEY
 
 # Endpoints publics (pas d'auth requise)
-PUBLIC_PATHS = {'/health', '/docs', '/openapi.json', '/favicon.ico'}
+PUBLIC_PATHS = {'/health', '/api/v1/health', '/docs', '/openapi.json', '/favicon.ico'}
 
 
 class AuthMiddleware:

@@ -27,7 +27,7 @@ _requests = defaultdict(list)
 _lock = Lock()
 
 # Endpoints exclus (pas de rate limiting)
-EXCLUDED_PATHS = {'/health', '/docs', '/openapi.json'}
+EXCLUDED_PATHS = {'/health', '/api/v1/health', '/docs', '/openapi.json'}
 
 
 def is_excluded(path: str) -> bool:
