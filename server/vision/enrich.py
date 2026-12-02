@@ -116,6 +116,13 @@ _OBJECTS = (
     (('football', 'soccer ball', 'ballon'), 'ballon'),
     (('plush', 'teddy', 'peluche'), 'peluche'),
     (('toy', 'jouet', 'jouets'), 'jouet'),
+    # Outils et matériel
+    (('hammer', 'marteau', 'massue'), 'marteau'),
+    (('screwdriver', 'tournevis'), 'tournevis'),
+    (('plier', 'pince', 'pinces'), 'pince'),
+    (('wrench', 'clé', 'clé à molette'), 'clé'),
+    (('saw', 'scie'), 'scie'),
+    (('tool', 'outil', 'outils'), 'outil'),
 )
 _CLAUSE_CUT = re.compile(r"\s+(?:with|on|against|sitting|placed|in|that|which|featuring|has|having|showing|next to|beside)\s+", re.I)
 _LEAD = re.compile(r"^(?:the\s+)?(?:image|picture|photo|photograph)\s+(?:shows|is|features|depicts|contains)\s+(?:(?:a|an)\s+(?:photograph|photo|picture)\s+of\s+)?", re.I)
@@ -149,8 +156,8 @@ def short_object_phrase(caption: str, limit: int = 90) -> str | None:
 
 # V2.14.1 : « La photographie montre un téléphone » — le verbe « montre » ne doit
 # pas être pris pour le nom « montre » (horlogerie). On neutralise la tournure de
-# légende avant la catégorisation.
-_SHOWS_VERB = re.compile(r"\b(?:la\s+(?:photographie|photo)|l'?image|cette\s+(?:photo|image)|la\s+figure)\s+montre\b", re.I)
+# légende avant la catégorisation, y compris la négation « ne montre pas/aucun ».
+_SHOWS_VERB = re.compile(r"\b(?:la\s+(?:photographie|photo)|l'?image|cette\s+(?:photographie|photo|image)|la\s+figure)\s+(?:ne\s+)?montre\b", re.I)
 
 
 def object_category(caption: str) -> str | None:
