@@ -64,7 +64,10 @@ def normalise_origine(origine: str, con: sqlite3.Connection) -> str | None:
     if not o:
         return None
     if len(o) == 2 and o.isalpha():
-        return o
+        # Valider que le code ISO2 existe réellement dans la base (évite
+        # d'accepter n'importe quelle paire de lettres comme origine).
+        row = con.execute("SELECT 1 FROM aires_geo WHERE pays_iso=? LIMIT 1", (o,)).fetchone()
+        return o if row else None
     iso = PAYS_FR.get(o)
     if iso:
         return iso
@@ -237,6 +240,10 @@ def taux_estime(code: str, origine: str) -> dict:
             result['explication'].append(
                 f"Droit non ad valorem ({base['brut']}) : le taux ne peut pas être sommé "
                 'en pourcentage ; montants à la pièce/kg selon la base officielle.')
+        else:
+            result['explication'].append(
+                'Aucune mesure ad valorem trouvée pour ce code et cette origine ; '
+                'consulter le TARIC officiel pour le droit spécifique applicable.')
         return result
     finally:
         con.close()
