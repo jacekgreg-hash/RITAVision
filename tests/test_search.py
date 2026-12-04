@@ -44,7 +44,6 @@ def test_recherche_aspirateur():
     assert r['candidats'][0]['code'].startswith('8508')
 
 
-@pytest.mark.xfail(strict=False, reason='Dette V3.9.3 : le token « sacs » matche 4819 (emballages papier) avant 4202 (maroquinerie) dans rechercher() — à corriger dans les poids de search.py')
 def test_recherche_sac():
     r = rechercher(['sac à dos', 'sac tissu noir', '', 'BACKPACK'])
     assert r['candidats'][0]['code'].startswith('4202')

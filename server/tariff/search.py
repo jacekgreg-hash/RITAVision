@@ -69,6 +69,9 @@ SYNONYMES = {
     'casque de protection': ('coiffes de sécurité', 'articles de coiffure de sécurité'),
     'helmet': ('coiffes de sécurité',),
     'valise': ('malles', 'valises'),
+    'sac': ('sac', 'malle', 'valise', 'cartable'),
+    'sacs': ('sac', 'malle', 'valise', 'cartable'),
+    'backpack': ('sac à dos', 'sacs à dos', 'sacs'),
     'suitcase': ('malles', 'valises'),
     'marteau': ('marteaux',),
     'hammer': ('marteaux',),
@@ -348,6 +351,12 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
                         # position HS4 (le nom principal du produit), pas dans une
                         # mention accessoire type "étuis à lunettes" (4202).
                         pos_mots = _vocabulaire(codes[i].get('position') or '')
+                        # Un article de maroquinerie (« sac ») ne matche PAS une
+                        # position d'emballage générique (« Boîtes, sacs, pochettes
+                        # en papier » = 4819) : le nom principal y est « boîtes ».
+                        if (forme in ('sac', 'sacs', 'malles', 'valises', 'cartables')
+                                and pos_mots and (pos_mots[0] in ('boite', 'coffret', 'pochette', 'cornet', 'enveloppe', 'sachet') or 'emballage' in pos_mots[:6])):
+                            continue
                         if forme in pos_mots[:6]:
                             s = position_only.setdefault(i, {'score': 0.0, 'raisons': set()})
                             s['score'] += poids * (1 + BONUS_POSITION)
