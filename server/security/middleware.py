@@ -30,6 +30,28 @@ from server.security.rate_limit import (
 from server.security.logging import AccessLogMiddleware, get_logging_status, LOG_ACCESS_ENABLED
 
 
+class SecurityHeadersMiddleware:
+    """Pose les en-têtes de sécurité HTTP sur chaque réponse (API purement JSON).
+
+    Branchée en premier (la plus externe) dans server/main.py. Aucun coût,
+    actif aussi en local. HSTS uniquement si la requête arrive en HTTPS
+    (derrière un reverse proxy TLS)."""
+
+    def __init__(self, app=None):
+        self.app = app
+
+    async def __call__(self, request: Request, call_next: Callable):
+        response = await call_next(request)
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers['Permissions-Policy'] = 'geolocation=(), camera=(), microphone=()'
+        if request.url.scheme == 'https':
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+        return response
+
+
 class SecurityMiddleware:
     """Middleware unifié pour auth + rate limiting + logging."""
     
@@ -79,7 +101,17 @@ class SecurityMiddleware:
         
         # Étape 4 : Traitement de la requête
         response = await call_next(request)
-        
+
+        # En-têtes de sécurité (toujours, même en local — sans coût) : l'API est
+        # purement JSON, aucune ressource embarquée n'est servie.
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Content-Security-Policy'] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers['Permissions-Policy'] = 'geolocation=(), camera=(), microphone=()'
+        if request.url.scheme == 'https':
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+
         # Étape 5 : Journalisation (après le traitement pour capturer la réponse)
         if LOG_ACCESS_ENABLED and hasattr(request.state, 'log_start_time'):
             # Le AccessLogMiddleware va logger, mais on ajoute les en-têtes de rate limiting

@@ -17,6 +17,7 @@ une alternative de qualité, par analyse, sans toucher au reste de la chaîne.
 from __future__ import annotations
 
 import base64
+import io
 import logging
 import mimetypes
 import os
@@ -65,6 +66,19 @@ def _data_url(path: Path) -> str:
     return f'data:{mime};base64,{payload}'
 
 
+def _prepared_data_url(image: Image.Image) -> str:
+    """Encode l'image PRÉPARÉE (downscalée à MAX_SIDE) pour l'appel API.
+
+    Envoyer le fichier original rendait MISTRAL_VISION_MAX_SIDE inopérant :
+    l'API recevait la pleine résolution. L'OCR, lui, garde le fichier original
+    pour préserver la lisibilité des petits textes.
+    """
+    buf = io.BytesIO()
+    image.save(buf, format='JPEG', quality=90)
+    payload = base64.b64encode(buf.getvalue()).decode('ascii')
+    return f'data:image/jpeg;base64,{payload}'
+
+
 def _extract_caption(content: Any) -> str:
     """Extrait une légende textuelle propre depuis la réponse Mistral.
 
@@ -103,7 +117,7 @@ def analyze(path: Path) -> dict[str, Any]:
     if '/visions/describe' in API_URL:
         payload = {
             'model': MODEL_ID,
-            'image': _data_url(path),
+            'image': _prepared_data_url(image),
             'prompt': PROMPT,
         }
         if SEED:
@@ -126,7 +140,7 @@ def analyze(path: Path) -> dict[str, Any]:
                 'role': 'user',
                 'content': [
                     {'type': 'text', 'text': PROMPT},
-                    {'type': 'image_url', 'image_url': _data_url(path)},
+                    {'type': 'image_url', 'image_url': _prepared_data_url(image)},
                 ],
             }],
         }

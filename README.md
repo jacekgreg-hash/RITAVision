@@ -60,3 +60,35 @@ Voir `CHANGELOG_V2_14_0.md` (et `CHANGELOG_V2_13_7.md` pour la version précéde
 * Le service OCR reçoit l'image brute en `application/octet-stream`.
 * Avant toute exposition hors poste local : durcir `visual_web.py` (rebinding DNS),
   authentification, limitation de débit, politique de conservation (RGPD).
+
+## Sécurité (avant toute exposition hors poste local)
+
+Déjà en place : anti-SSRF (`visual_web.py` : résolution DNS + connexion épinglée
+sur IP, rejet des IP privées/loopback — bloque le DNS rebinding), rate limiting
+60 req/min/IP avec en-têtes `X-RateLimit-*`, validation upload (taille 15 Mo max,
+vérification image), en-têtes de sécurité HTTP sur chaque réponse
+(`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+`Content-Security-Policy: default-src 'none'`, `Permissions-Policy`, HSTS en HTTPS),
+garde-fou au démarrage si l'API écoute hors localhost sans auth, `.env*` jamais
+commités.
+
+**Pour la production**, dans `.env.local` :
+```
+RITA_API_AUTH_ENABLED=1
+RITA_API_KEY=<clé forte aléatoire>
+```
+Puis tester : `/api/v1/health` reste public (200), `/api/v1/analysis` renvoie
+401 sans clé, 403 avec une mauvaise clé, 200 avec `X-API-Key: <clé>`.
+Activer aussi `RITA_LOG_ACCESS=1` pour le journal d'accès. Servir derrière un
+reverse proxy TLS (HSTS alors actif).
+
+## Feuille de route (cahier des charges — à venir)
+
+* **Marques EUTM via l'API officielle EUIPO** (à faire plus tard) : compléter
+  `data/brands_deposited.json` (50 000 marques INPI actuellement) avec les marques
+  de l'UE via l'API « Trademark search » de https://dev.euipo.europa.eu
+  (inscription + vérification d'identité requises ; OAuth2 client credentials).
+  Mode déjà implémenté : `EUIPO_CLIENT_ID=... EUIPO_CLIENT_SECRET=... python
+  tools/import_brands.py --fetch`. Le bulk data.europa.eu est écarté (dataset
+  figé au 2020-01-21, liens de téléchargement cassés côté serveur).
+  TMview n'a pas d'API officielle. Ne stocker que les libellés (RGPD).

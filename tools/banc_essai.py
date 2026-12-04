@@ -139,6 +139,7 @@ def executer_cas(case: dict) -> dict:
 
 def main() -> None:
     load_dotenv(ROOT / '.env')
+    load_dotenv(ROOT / '.env.local', override=True)  # comme server/main.py : clé API locale prioritaire
     cases = json.loads(CASES_FILE.read_text(encoding='utf-8'))['cases']
     if len(sys.argv) > 1:
         cases = [c for c in cases if c['id'] in sys.argv[1:]]

@@ -1,0 +1,702 @@
+{
+  "date": "2026-12-02 20:30",
+  "nb_images": 20,
+  "resultats": [
+    {
+      "image": "ballon",
+      "attendu": {
+        "categorie": "ballon",
+        "marque": "Adidas"
+      },
+      "objet": "ballon",
+      "marque": "Adidas",
+      "ocr": [
+        "BALLON",
+        "Ballon Adidas"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 5,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8801 00 10 10",
+          "conf": 0.6
+        },
+        {
+          "code": "8801 00 10 90",
+          "conf": 0.6
+        },
+        {
+          "code": "8801 00 90 10",
+          "conf": 0.6
+        }
+      ],
+      "taux_CN": null,
+      "temps_s": 9.6,
+      "legende": "Cette image représente un ballon sphérique de couleur uniformément grise, marqué du texte \"Ballon Adidas\" en bas, sans a"
+    },
+    {
+      "image": "casque_audio",
+      "attendu": {
+        "categorie": "casque audio",
+        "marque": "Sony"
+      },
+      "objet": "casque audio",
+      "marque": "Sony",
+      "ocr": [
+        "# CASQUE",
+        "Sony WH-1000"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8518 21 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8518 90 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8518 10 00 10",
+          "conf": 0.59
+        }
+      ],
+      "taux_CN": 0.0,
+      "temps_s": 13.2,
+      "legende": "Cette image montre un logo et un texte indiquant un produit de la marque \"Sony\" nommé \"WH-1000\", qui semble être un casq"
+    },
+    {
+      "image": "casque_velo",
+      "attendu": {
+        "categorie": "casque",
+        "marque": "Giro"
+      },
+      "objet": "casque audio",
+      "marque": null,
+      "ocr": [
+        "# CASQUE",
+        "Casque Giro"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8518 21 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8518 90 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8518 10 00 10",
+          "conf": 0.59
+        }
+      ],
+      "taux_CN": 0.0,
+      "temps_s": 29.2,
+      "legende": "Cette image représente un logo ou une illustration stylisée d'un objet circulaire bleu foncé nommé \"Casque Giro\", suggér"
+    },
+    {
+      "image": "chaussure_sport",
+      "attendu": {
+        "categorie": "chaussure",
+        "marque": "Nike"
+      },
+      "objet": "chaussure de sport",
+      "marque": "Nike",
+      "ocr": [
+        "# CHAUSSURE",
+        "Nike Air Max"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidat_dominant",
+      "top3": [
+        {
+          "code": "6403 19 00",
+          "conf": 0.75
+        },
+        {
+          "code": "6402 19 00",
+          "conf": 0.29
+        },
+        {
+          "code": "6404 11 00",
+          "conf": 0.29
+        }
+      ],
+      "taux_CN": 0.08,
+      "temps_s": 3.4,
+      "legende": "Cette image représente une chaussure de la marque \"Nike Air Max\", identifiable par le texte visible, dessinée en gris su"
+    },
+    {
+      "image": "clavier",
+      "attendu": {
+        "categorie": "clavier",
+        "marque": "Logitech"
+      },
+      "objet": "clavier",
+      "marque": "Logitech",
+      "ocr": [
+        "# CLAVIER",
+        "Logitech K380"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9205 10 00",
+          "conf": 0.6
+        },
+        {
+          "code": "9205 90 10",
+          "conf": 0.6
+        },
+        {
+          "code": "9205 90 30",
+          "conf": 0.6
+        }
+      ],
+      "taux_CN": 0.032,
+      "temps_s": 3.2,
+      "legende": "Cette image montre un clavier de la marque \"Logitech\" référencé comme modèle \"K380\", visible uniquement par son nom, ave"
+    },
+    {
+      "image": "enceinte",
+      "attendu": {
+        "categorie": null,
+        "marque": "JBL"
+      },
+      "objet": null,
+      "marque": "JBL",
+      "ocr": [
+        "# ENCEINTE",
+        "JBL Flip 6"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 3,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "3905 30 00 10",
+          "conf": 0.6
+        },
+        {
+          "code": "3207 10 00",
+          "conf": 0.49
+        },
+        {
+          "code": "3207 20 10",
+          "conf": 0.49
+        }
+      ],
+      "taux_CN": 0.065,
+      "temps_s": 2.6,
+      "legende": "Cette image représente un vinyle ou un disque de couleur rouge foncé avec un cercle central marron foncé, marqué du text"
+    },
+    {
+      "image": "fauteuil",
+      "attendu": {
+        "categorie": "fauteuil",
+        "marque": "IKEA"
+      },
+      "objet": "fauteuil",
+      "marque": "IKEA",
+      "ocr": [
+        "# MEUBLE",
+        "Fauteuil IKEA"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9403 20 80 80",
+          "conf": 0.34
+        },
+        {
+          "code": "9403 60 90",
+          "conf": 0.34
+        },
+        {
+          "code": "9403 70 00",
+          "conf": 0.34
+        }
+      ],
+      "taux_CN": 0.0,
+      "temps_s": 24.1,
+      "legende": "Cette image représente un meuble en forme de fauteuil dont la couleur est un brun clair, avec un texte visible indiquant"
+    },
+    {
+      "image": "imprimante",
+      "attendu": {
+        "categorie": "imprimante",
+        "marque": "HP"
+      },
+      "objet": "imprimante",
+      "marque": null,
+      "ocr": [
+        "# IMPRIMANTE",
+        "HP LaserJet"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8443 19 20",
+          "conf": 0.6
+        },
+        {
+          "code": "8443 11 00",
+          "conf": 0.57
+        },
+        {
+          "code": "8443 12 00",
+          "conf": 0.57
+        }
+      ],
+      "taux_CN": 0.017,
+      "temps_s": 21.6,
+      "legende": "Cette image représente un imprimante de type laser avec la marque \"HP LaserJet\" indiquée en texte, sans autre détail vis"
+    },
+    {
+      "image": "jouet_lego",
+      "attendu": {
+        "categorie": "jouet",
+        "marque": "Lego"
+      },
+      "objet": "jouet",
+      "marque": "Lego",
+      "ocr": [
+        "JOUET",
+        "Lego 42115"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9503 00 85",
+          "conf": 0.64
+        },
+        {
+          "code": "9503 00 95 30",
+          "conf": 0.62
+        },
+        {
+          "code": "9503 00 95 40",
+          "conf": 0.62
+        }
+      ],
+      "taux_CN": 0.047,
+      "temps_s": 4.1,
+      "legende": "Cette image représente une boîte de jouet Lego, identifiable par la mention \"Lego 42115\" et le logo \"JOUET\" en haut à ga"
+    },
+    {
+      "image": "lunettes",
+      "attendu": {
+        "categorie": null,
+        "marque": "Ray-Ban"
+      },
+      "objet": null,
+      "marque": null,
+      "ocr": [
+        "# LUNETTES",
+        "Ray-Ban Aviator"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "4202 12 11",
+          "conf": 0.6
+        },
+        {
+          "code": "4202 12 19",
+          "conf": 0.6
+        },
+        {
+          "code": "4202 12 50",
+          "conf": 0.64
+        }
+      ],
+      "taux_CN": 0.097,
+      "temps_s": 26.3,
+      "legende": "Cette image montre un logo et un nom de modèle de lunettes de soleil, spécifiquement une paire de \"Ray-Ban Aviator\", ave"
+    },
+    {
+      "image": "marteau",
+      "attendu": {
+        "categorie": "marteau",
+        "marque": null
+      },
+      "objet": "marteau",
+      "marque": null,
+      "ocr": [
+        "# OUTIL",
+        "Marteau 500g"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8205 20 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8205 10 00",
+          "conf": 0.43
+        },
+        {
+          "code": "8205 30 00",
+          "conf": 0.43
+        }
+      ],
+      "taux_CN": 0.037,
+      "temps_s": 25.1,
+      "legende": "Cette image représente un marteau de 500 grammes, identifiable par l'inscription \"Marteau 500g\" en bas de l'objet, avec "
+    },
+    {
+      "image": "montre",
+      "attendu": {
+        "categorie": "montre",
+        "marque": "Seiko"
+      },
+      "objet": "montre",
+      "marque": "Seiko",
+      "ocr": [
+        "# MONTRE",
+        "Seiko 5"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 6,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9101 21 00",
+          "conf": 0.3
+        },
+        {
+          "code": "9102 11 00",
+          "conf": 0.3
+        },
+        {
+          "code": "9102 19 00",
+          "conf": 0.3
+        }
+      ],
+      "taux_CN": 0.045,
+      "temps_s": 3.7,
+      "legende": "Cette image montre un cadran de montre rond avec un fond gris uni, sur lequel est visible le texte \"Seiko 5\" en bas, san"
+    },
+    {
+      "image": "montre_connectee",
+      "attendu": {
+        "categorie": "montre",
+        "marque": "Apple"
+      },
+      "objet": "montre",
+      "marque": "Apple",
+      "ocr": [
+        "# MONTRE",
+        "Apple Watch"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 6,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9101 21 00",
+          "conf": 0.3
+        },
+        {
+          "code": "9102 11 00",
+          "conf": 0.34
+        },
+        {
+          "code": "9102 19 00",
+          "conf": 0.34
+        }
+      ],
+      "taux_CN": 0.045,
+      "temps_s": 3.6,
+      "legende": "Cette image montre un produit étiqueté comme étant un \"Apple Watch\" avec le texte \"MONTRE\" visible en haut, indiquant qu"
+    },
+    {
+      "image": "perceuse",
+      "attendu": {
+        "categorie": "perceuse",
+        "marque": "Bosch"
+      },
+      "objet": "perceuse",
+      "marque": "Bosch",
+      "ocr": [
+        "# PERCEUSE",
+        "Bosch GSR 18V"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8467 21 10",
+          "conf": 0.64
+        },
+        {
+          "code": "8506 10 11",
+          "conf": 0.6
+        },
+        {
+          "code": "8506 10 18",
+          "conf": 0.6
+        }
+      ],
+      "taux_CN": 0.027,
+      "temps_s": 4.3,
+      "legende": "Cette image montre une étiquette représentant un outil électrique de la marque Bosch, plus précisément un modèle nommé \""
+    },
+    {
+      "image": "raquette_tennis",
+      "attendu": {
+        "categorie": "raquette",
+        "marque": "Wilson"
+      },
+      "objet": "raquette",
+      "marque": "Wilson",
+      "ocr": [
+        "RAQUETTE",
+        "Wilson Pro Staff"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 8,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "9506 51 00",
+          "conf": 0.6
+        },
+        {
+          "code": "9506 59 00",
+          "conf": 0.6
+        },
+        {
+          "code": "8905 10 10",
+          "conf": 0.46
+        }
+      ],
+      "taux_CN": 0.047,
+      "temps_s": 3.2,
+      "legende": "Cette image représente une raquette de tennis de la marque \"Wilson\", modèle \"Pro Staff\", identifiable par le texte visib"
+    },
+    {
+      "image": "sac",
+      "attendu": {
+        "categorie": "sac",
+        "marque": "Longchamp"
+      },
+      "objet": "sac",
+      "marque": null,
+      "ocr": [
+        "SAC",
+        "Sac Longchamp"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "4202 12 11",
+          "conf": 0.6
+        },
+        {
+          "code": "4202 12 19",
+          "conf": 0.6
+        },
+        {
+          "code": "4202 12 50",
+          "conf": 0.6
+        }
+      ],
+      "taux_CN": 0.097,
+      "temps_s": 18.7,
+      "legende": "Cette image représente un sac à main de couleur marron clair, marqué du texte \"Sac Longchamp\" en bas, sans autre élément"
+    },
+    {
+      "image": "smartphone",
+      "attendu": {
+        "categorie": "téléphone",
+        "marque": "Apple"
+      },
+      "objet": "téléphone",
+      "marque": null,
+      "ocr": [
+        "# SMARTPHONE",
+        "iPhone 15"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidat_dominant",
+      "top3": [
+        {
+          "code": "8517 13 00",
+          "conf": 0.75
+        },
+        {
+          "code": "8517 14 00",
+          "conf": 0.25
+        }
+      ],
+      "taux_CN": 0.0,
+      "temps_s": 22.6,
+      "legende": "Cette image montre un smartphone de la marque \"iPhone 15\" avec un écran noir éteint, un cadre et un dos de couleur noire"
+    },
+    {
+      "image": "table",
+      "attendu": {
+        "categorie": "table",
+        "marque": null
+      },
+      "objet": "table",
+      "marque": null,
+      "ocr": [
+        "# TABLE",
+        "Table chêne"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 7,
+      "classement": "candidat_dominant",
+      "top3": [
+        {
+          "code": "9403 60 90",
+          "conf": 0.75
+        },
+        {
+          "code": "9403 20 80 80",
+          "conf": 0.29
+        },
+        {
+          "code": "9403 70 00",
+          "conf": 0.25
+        }
+      ],
+      "taux_CN": 0.0,
+      "temps_s": 23.9,
+      "legende": "Cette image montre un objet rectangulaire plat et sombre, probablement une table en bois de teinte marron foncé, avec le"
+    },
+    {
+      "image": "valise",
+      "attendu": {
+        "categorie": "valise",
+        "marque": "Samsonite"
+      },
+      "objet": "valise",
+      "marque": null,
+      "ocr": [
+        "VALISE",
+        "Samsonite 75cm"
+      ],
+      "obj_ok": true,
+      "marque_ok": null,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "4202 12 11",
+          "conf": 0.64
+        },
+        {
+          "code": "4202 12 19",
+          "conf": 0.6
+        },
+        {
+          "code": "4202 12 50",
+          "conf": 0.64
+        }
+      ],
+      "taux_CN": 0.097,
+      "temps_s": 24.9,
+      "legende": "Cette image représente une valise Samsonite de couleur noire avec une hauteur indiquée de 75 centimètres, sans autre dét"
+    },
+    {
+      "image": "velo",
+      "attendu": {
+        "categorie": "vélo",
+        "marque": null
+      },
+      "objet": "vélo",
+      "marque": null,
+      "ocr": [
+        "VÉLO",
+        "VTT Trek"
+      ],
+      "obj_ok": true,
+      "marque_ok": true,
+      "decision": "faible",
+      "nb_candidats": 2,
+      "classement": "candidats_a_departager",
+      "top3": [
+        {
+          "code": "8712 00 30 10",
+          "conf": 0.64
+        },
+        {
+          "code": "8712 00 30 20",
+          "conf": 0.64
+        },
+        {
+          "code": "8712 00 30 90",
+          "conf": 0.64
+        }
+      ],
+      "taux_CN": 0.625,
+      "temps_s": 23.3,
+      "legende": "Cette image représente un vélo de type VTT avec une selle visible, marqué du texte \"VTT Trek\" en blanc sur fond vert fon"
+    }
+  ]
+}

@@ -69,20 +69,52 @@ def ocr_detailed(path: Path) -> dict:
     try:
         if not API_KEY:
             raise RuntimeError('MISTRAL_API_KEY absente : nécessaire pour OCR_ENGINE=mistral')
+        
+        # Mistral OCR attend du JSON avec document en base64
+        # Format officiel : {"model": "mistral-ocr-latest", "document": {"document_url": "data:image/jpeg;base64,..."}}
+        image_data = _data_url(path)
+        
         response = requests.post(
             API_URL,
-            headers={'Authorization': f'Bearer {API_KEY}', 'Accept': 'application/json'},
+            headers={'Authorization': f'Bearer {API_KEY}', 'Content-Type': 'application/json'},
             json={
                 'model': MODEL_ID,
-                'document': {'type': 'image_url', 'image_url': _data_url(path)},
-                'include_image_base64': False,
+                'document': {'document_url': image_data}
             },
             timeout=TIMEOUT,
         )
         response.raise_for_status()
         payload = response.json()
-        pages = payload.get('pages') or []
-        markdown = pages[0].get('markdown', '') if pages else ''
+        
+        # Extraction du texte - format Mistral OCR v1
+        # Réponse standard : {"pages": [{"markdown": "...", ...}], "model": "...", ...}
+        markdown = ''
+        has_pages = False
+        
+        if isinstance(payload, dict):
+            pages = payload.get('pages') or []
+            if pages:
+                # Format standard avec pages - extraire markdown de la première page
+                markdown = pages[0].get('markdown', '') or ''
+                has_pages = True
+        
+        # Seulement utiliser le fallback si la réponse n'a PAS de structure pages
+        # (c'est-à-dire, c'est un ancien format ou une erreur de structure)
+        if not has_pages:
+            # Fallback pour d'autres formats (anciennes versions ou erreurs)
+            if isinstance(payload, dict):
+                if 'text' in payload:
+                    markdown = str(payload.get('text', ''))
+                elif 'output' in payload:
+                    markdown = str(payload.get('output', ''))
+                elif 'choices' in payload:
+                    markdown = str(payload['choices'][0]['message']['content'] or '')
+                else:
+                    # Si aucun format connu, utiliser tout le payload
+                    markdown = str(payload)
+            else:
+                markdown = str(payload)
+        
         text = _markdown_lines(markdown)
         elapsed = time.perf_counter() - started
         return {

@@ -1,5 +1,6 @@
 import logging
 import os
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,6 +15,17 @@ logger = logging.getLogger('rita')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Garde-fou exposition réseau : détecter le --host d'écoute et avertir si
+    # l'API tourne sans authentification ailleurs que sur localhost.
+    host = '127.0.0.1'
+    if '--host' in sys.argv:
+        host = sys.argv[sys.argv.index('--host') + 1]
+    from server.security.auth import AUTH_ENABLED
+    if not AUTH_ENABLED:
+        if host in ('127.0.0.1', 'localhost', '::1'):
+            logger.warning("API sans authentification (RITA_API_AUTH_ENABLED=0) — acceptable en local, ne PAS exposer sur le réseau.")
+        else:
+            logger.critical("ATTENTION : API exposée sur %s SANS authentification. Avant toute mise en production : RITA_API_AUTH_ENABLED=1 et RITA_API_KEY=<clé forte>.", host)
     # Précharge Florence au démarrage (sinon la 1re analyse paie le chargement du modèle).
     # RITA_PRELOAD=0 pour désactiver ; un échec n'empêche pas l'API de démarrer.
     # V2.14 : le préchargement ne concerne que le moteur local — inutile si
@@ -48,9 +60,11 @@ from server.security.rate_limit import RateLimitMiddleware
 from server.security.auth import AUTH_ENABLED
 from server.security.auth_middleware import AuthMiddleware
 from server.security.logging import AccessLogMiddleware
+from server.security.middleware import SecurityHeadersMiddleware
 
 # Utiliser app.middleware('http') pour ajouter des middlewares simples
-# Ordre : rate_limit -> auth -> logging (le premier ajouté est le plus externe)
+# Ordre : headers de sécurité -> rate_limit -> auth -> logging (le premier ajouté est le plus externe)
+app.middleware('http')(SecurityHeadersMiddleware())
 app.middleware('http')(RateLimitMiddleware())
 if AUTH_ENABLED:
     app.middleware('http')(AuthMiddleware())

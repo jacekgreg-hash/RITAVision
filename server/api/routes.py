@@ -26,6 +26,12 @@ VERSION=(f'RITA Vision V{APP_VERSION} — moteurs interchangeables '
          f'llm: {os.getenv("TEXT_LLM_PROVIDER","ollama")}) + SearXNG + fusion de preuves')
 MAX_UPLOAD_BYTES=int(float(os.getenv('MAX_UPLOAD_MB','15'))*1024*1024)
 ALLOWED_SUFFIXES={'.jpg','.jpeg','.png','.webp','.bmp'}
+# Seuil ÉLEVÉ : si le meilleur candidat LOCAL atteint ce score, la recherche
+# externe (SearXNG/DuckDuckGo) est sautée — les preuves web n'y changeraient
+# rien (économie de requêtes et de latence, §22 coûts). Aligné sur le seuil
+# « candidat_fort » de server/candidates/merge.py (0.82 + marge). Ajustable
+# par variable d'env, ex. 0.90 pour être encore plus conservateur.
+EXTERNAL_SEARCH_SKIP_SCORE=float(os.getenv('RITA_EXTERNAL_SEARCH_SKIP_SCORE','0.82'))
 
 # Alias conservés : test_v211.py et d'éventuels scripts importent encore ces noms depuis routes.
 _merge_candidate_sources=merge_candidate_sources
@@ -92,9 +98,19 @@ def analysis(image: UploadFile=File(...), origine: str=Form(None)):
         # couleurs, caractéristiques et texte visible sont dérivés de façon déterministe.
         enrich_vision(vision['fast'],ocr_text)
         candidate_search=search_candidates(vision['image'],vision['fast'],ocr_text,limit=5)
-        ext_started=time.time()
-        external_search=search_external(vision['fast'],ocr_text,query_image=vision['image'])
-        ext_time=time.time()-ext_started
+        # Recherche externe CONDITIONNELLE : seul un score local élevé la dispense.
+        # En dessous du seuil, on lance SearXNG/DuckDuckGo comme avant (preuves web).
+        top_score=candidate_search[0]['score'] if candidate_search else 0.0
+        if top_score>=EXTERNAL_SEARCH_SKIP_SCORE:
+            external_search={'statut':'ignoree',
+                             'raison':f'score local suffisant ({top_score:.2f} >= {EXTERNAL_SEARCH_SKIP_SCORE:.2f})',
+                             'candidats':[],'queries':[],'meta':{'nb_images_evaluees':0},
+                             'llm_extraction':{'statut':'ignore'}}
+            ext_time=0.0
+        else:
+            ext_started=time.time()
+            external_search=search_external(vision['fast'],ocr_text,query_image=vision['image'])
+            ext_time=time.time()-ext_started
         candidate_search=merge_candidate_sources(candidate_search,external_search.get('candidats') or [],vision['fast'])
         total=time.time()-started
         # Suivi des coûts (§22 du cahier des charges : mesurer le coût d'un dossier).
@@ -102,11 +118,24 @@ def analysis(image: UploadFile=File(...), origine: str=Form(None)):
         # en vigueur des fournisseurs (à brancher quand le service sera commercialisé).
         ext_meta=external_search.get('meta') or {}
         llm_statut=(external_search.get('llm_extraction') or {}).get('statut')
-        suivi_couts={'appels_vision':1,'appels_ocr':1,
-                     'requetes_web':len(external_search.get('queries') or []),
+        # Tarifs fournisseurs en €/appel, surchargeables par env (défaut 0 tant
+        # que les tarifs commerciaux ne sont pas validés ; web/SearXNG et LLM
+        # local Ollama sont gratuits).
+        tarif_vision=float(os.getenv('RITA_TARIF_VISION_EUR','0'))
+        tarif_ocr=float(os.getenv('RITA_TARIF_OCR_EUR','0'))
+        tarif_web=float(os.getenv('RITA_TARIF_WEB_EUR','0'))
+        tarif_llm=float(os.getenv('RITA_TARIF_LLM_EUR','0'))
+        appels_vision=1; appels_ocr=1
+        requetes_web=len(external_search.get('queries') or [])
+        appels_llm=1 if llm_statut=='ok' else 0
+        cout_estime=round(appels_vision*tarif_vision+appels_ocr*tarif_ocr
+                          +requetes_web*tarif_web+appels_llm*tarif_llm, 6)
+        suivi_couts={'appels_vision':appels_vision,'appels_ocr':appels_ocr,
+                     'requetes_web':requetes_web,
                      'images_web_evaluees':ext_meta.get('nb_images_evaluees',0),
-                     'appels_llm_texte':1 if llm_statut=='ok' else 0,
-                     'cout_estime': None}  # montant rempli quand les tarifs seront validés
+                     'appels_llm_texte':appels_llm,
+                     'cout_estime_eur': cout_estime,
+                     'tarifs_eur': {'vision':tarif_vision,'ocr':tarif_ocr,'web':tarif_web,'llm':tarif_llm}}
         timings={'version':VERSION,'vision_model':MODEL,'image_resolution':[vision['image'].width,vision['image'].height],
                  'temps_ocr':round(ocr_time,2),'temps_vision':round(vision['fast_time'],2),
                  'temps_recherche_externe':round(ext_time,2),'temps_verification':0.0,

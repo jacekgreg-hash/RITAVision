@@ -1,17 +1,157 @@
 {
-  "note": "Banc d'essai (§26) : ajouter une photo dans images/ + une entrée dans cases. codes_acceptables admet les classements légitimes (tige textile OU cuir). Le banc sans recherche web ne peut pas confirmer un modèle.",
-  "cases": [
-    {
-      "id": "nike-air-max-tavas",
-      "image": "data/banc_essai/images/NIKE-P-6000.jpg",
-      "repetitions": 2,
-      "attendus": {
-        "nature": "chaussure",
-        "marque": "Nike",
-        "codes_acceptables": ["6404 11 00", "6403 19 00"],
-        "origine": "VN",
-        "note": "fixture locale : la photo montre une Nike Air Max Tavas (renommée depuis NIKE-P-6000.jpg — l'étiquette du catalogue était erronée, la vision a lu le vrai nom). Dessus mesh/synthétique."
-      }
-    }
-  ]
+ "note": "Banc d'essai (§26) : ajouter une photo dans images/ + une entrée dans cases. codes_acceptables admet les classements légitimes (tige textile OU cuir). Le banc sans recherche web ne peut pas confirmer un modèle.",
+ "cases": [
+  {
+   "id": "nike-air-max-tavas",
+   "image": "data/banc_essai/images/NIKE-P-6000.jpg",
+   "repetitions": 2,
+   "attendus": {
+    "nature": "chaussure",
+    "marque": "Nike",
+    "codes_acceptables": [
+     "6404 11 00",
+     "6403 19 00"
+    ],
+    "origine": "VN",
+    "note": "fixture locale : la photo montre une Nike Air Max Tavas (renommée depuis NIKE-P-6000.jpg — l'étiquette du catalogue était erronée, la vision a lu le vrai nom). Dessus mesh/synthétique."
+   }
+  },
+  {
+   "id": "sony-wh1000",
+   "image": "data/test_20images/casque_audio.jpg",
+   "attendus": {
+    "nature": "casque audio",
+    "marque": "Sony",
+    "modele": "WH-1000",
+    "codes_acceptables": [
+     "8518 10 00 10",
+     "8518 21 00",
+     "8518 30 00"
+    ]
+   }
+  },
+  {
+   "id": "seiko-5",
+   "image": "data/test_20images/montre.jpg",
+   "attendus": {
+    "nature": "montre",
+    "marque": "Seiko",
+    "codes_acceptables": [
+     "9101 21 00",
+     "9101 11 00",
+     "9102 11 00"
+    ]
+   }
+  },
+  {
+   "id": "iphone-15",
+   "image": "data/test_20images/smartphone.jpg",
+   "attendus": {
+    "nature": "téléphone",
+    "marque": "Apple",
+    "codes_acceptables": [
+     "8517 13 00",
+     "8517 12 00"
+    ]
+   }
+  },
+  {
+   "id": "lego-42115",
+   "image": "data/test_20images/jouet_lego.jpg",
+   "attendus": {
+    "nature": "jouet",
+    "marque": "Lego",
+    "codes_acceptables": [
+     "9503 00 10",
+     "9503 00 90"
+    ]
+   }
+  },
+  {
+   "id": "bosch-gsr18v",
+   "image": "data/test_20images/perceuse.jpg",
+   "attendus": {
+    "nature": "perceuse",
+    "marque": "Bosch",
+    "codes_acceptables": [
+     "8467 11 10",
+     "8467 21 00"
+    ]
+   }
+  },
+  {
+   "id": "longchamp-sac",
+   "image": "data/test_20images/sac.jpg",
+   "attendus": {
+    "nature": "sac",
+    "marque": "Longchamp",
+    "codes_acceptables": [
+     "4202 11 10 10",
+     "4202 12 11 00"
+    ]
+   }
+  },
+  {
+   "id": "jbl-flip6",
+   "image": "data/test_20images/enceinte.jpg",
+   "attendus": {
+    "nature": "enceinte acoustique",
+    "marque": "JBL",
+    "codes_acceptables": [
+     "8518 22 00 10",
+     "8518 30 00 10",
+     "8518 21 00"
+    ]
+   }
+  },
+  {
+   "id": "rayban-aviator",
+   "image": "data/test_20images/lunettes.jpg",
+   "attendus": {
+    "nature": "lunettes de soleil",
+    "marque": "Ray-Ban",
+    "codes_acceptables": [
+     "9003 11 00",
+     "9003 19 00"
+    ]
+   }
+  },
+  {
+   "id": "trek-vtt",
+   "image": "data/test_20images/velo.jpg",
+   "attendus": {
+    "nature": "vélo",
+    "marque": "Trek",
+    "codes_acceptables": [
+     "8712 00 30 10",
+     "8712 00 10 00"
+    ]
+   }
+  },
+  {
+   "id": "giro-casque-velo",
+   "image": "data/test_20images/casque_velo.jpg",
+   "attendus": {
+    "nature": "casque de protection",
+    "marque": "Giro",
+    "codes_acceptables": [
+     "6506 10 10",
+     "6506 10 80"
+    ]
+   }
+  },
+  {
+   "id": "adidas-ballon",
+   "image": "data/test_20images/ballon.jpg",
+   "attendus": {
+    "nature": "ballon",
+    "marque": "Adidas",
+    "codes_acceptables": [
+     "9506 11 10",
+     "9506 62 00",
+     "9506 99 90"
+    ]
+   }
+  }
+ ]
 }

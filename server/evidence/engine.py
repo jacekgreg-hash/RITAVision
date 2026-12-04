@@ -47,6 +47,13 @@ def score_candidate(field: str, value: str, vision: dict, ocr_text: list[str]) -
 
     best = 0.0
     best_text = None
+    # Inclusion verbatim : l'identifiant apparaît tel quel dans une ligne OCR
+    # (ex. « WH-1000 » dans « Sony WH-1000 ») — preuve forte, traitée comme
+    # concordance exacte (0.96) et non pénalisée par le ratio global.
+    vc = clean_text(value)
+    for text in ocr_text:
+        if len(vc) >= 4 and vc in clean_text(text):
+            best, best_text = max(best, 0.96), text
     for text in ocr_text:
         sim = similarity(value, text)
         if sim > best:

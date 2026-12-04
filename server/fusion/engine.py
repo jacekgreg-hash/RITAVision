@@ -19,10 +19,23 @@ def fuse(vision, ocr_text, timings, verification=None):
 
     contradictions = []
     evidence = []
+    # Corroboration vision+OCR : si le texte OCR contient la valeur vue par la
+    # vision (marque ou objet), la confiance monte à 0,70 — mais reste un rôle
+    # « support » : jamais « confirmé » sur la seule base de la vision (§8).
+    ocr_blob = ' | '.join(str(t) for t in (ocr_text or [])).lower()
+
+    def _corrobore(value) -> bool:
+        v = str(value or '').strip().lower()
+        return bool(v) and v in ocr_blob
+
     if data.get('marque'):
-        evidence.append(Evidence(source='vision', field='marque', value=data['marque'], confidence=min(float(data.get('identification_confiance', 0)), .30), role='faible'))
+        conf = .70 if _corrobore(data['marque']) else min(float(data.get('identification_confiance', 0)), .30)
+        evidence.append(Evidence(source='vision', field='marque', value=data['marque'],
+                                 confidence=conf, role='support' if conf >= .70 else 'faible'))
     if data.get('objet'):
-        evidence.append(Evidence(source='vision', field='objet', value=data['objet'], confidence=min(float(data.get('identification_confiance', 0)), .30), role='faible'))
+        conf = .70 if _corrobore(data['objet']) else min(float(data.get('identification_confiance', 0)), .30)
+        evidence.append(Evidence(source='vision', field='objet', value=data['objet'],
+                                 confidence=conf, role='support' if conf >= .70 else 'faible'))
 
     for field in ('modele', 'reference'):
         candidate = data.get(f'{field}_candidate')

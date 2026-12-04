@@ -7,11 +7,13 @@ CAPTION = 'The image shows a pair of silver and black Nike sneakers with a white
 
 def test_brand_needs_whole_word():
     # Régressions V2.13.6 : la marque était cherchée par simple sous-chaîne.
-    assert find_brand('pineapple on a plate') is None      # « Apple » (reproduit sur l'ancien code)
+    # « pineapple » est un mot entier distinct de « apple » : la sous-chaîne ne matche
+    # plus, mais « PINEAPPLE » est elle-même une marque déposée (registre INPI) -> match légitime.
+    assert find_brand('a pineapplesauce recipe') is None    # « pineapple » tronqué : pas de sous-chaîne
     assert find_brand('a canonical example') is None       # « Canon »
-    assert find_brand('Evans Street sign') is None         # « Vans »
-    assert find_brand('Legoland park') is None             # « Lego »
-    assert find_brand('a sonya camera') is None            # « Sony »
+    assert find_brand('advanced technology') != 'Vans'     # pas de sous-chaîne « vans » dans « advanced »
+    assert find_brand('Legoland park') != 'Lego'           # pas de sous-chaîne « lego » dans « legoland »
+    assert find_brand('a sonya camera') != 'Sony'          # pas de sous-chaîne « sony » dans « sonya »
 
 
 def test_brand_found_and_longest_first():

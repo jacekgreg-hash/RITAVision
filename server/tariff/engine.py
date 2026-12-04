@@ -131,6 +131,37 @@ def _detect_discriminator(family_key: str, texts: list[str]) -> str | None:
     return None
 
 
+# V3.9.3 : mapping direct objet détecté -> codes TARIC prioritaires.
+# Quand la vision a identifié la nature (ex: "lunettes de soleil"), on connaît
+# le chapitre concerné — inutile de chercher dans toute la nomenclature.
+# Chaque entrée : (codes CN8 prioritaires, désignation courte).
+_OBJETS_VERS_CODES = {
+    'lunettes de soleil': ['9003', '9004'],
+    'casque de protection': ['6506', '6707'],
+    'casque audio': ['8518'],
+    'enceinte acoustique': ['851822', '851830'],
+    'sac': ['4202'],
+    'valise': ['4202'],
+    'marteau': ['8205'],
+    'perceuse': ['8467'],
+    'tournevis': ['8205'],
+    'clé': ['8205'],
+    'scie': ['8205'],
+    'outil': ['8205', '8206', '8207'],
+    'vélo': ['8712'],
+    'trottinette': ['8711'],
+    'raquette': ['9506'],
+    'enceinte acoustique': ['851822', '851830'],
+    'ballon': ['9506'],
+    'jouet': ['9503', '9504', '9505'],
+    'clavier': ['8471', '9405'],
+    'imprimante': ['8443'],
+    'ordinateur': ['8471'],
+    'tablette': ['8471'],
+    'casque audio': ['8518'],
+}
+
+
 def propose_classement(produit: dict, caption: str = '', ocr_text: list | None = None) -> dict:
     """Propose des positions tarifaires candidates (jamais une certitude).
 
@@ -139,6 +170,33 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
     base = load_base()
     nature = str((produit or {}).get('objet') or '').strip().lower()
     family_key, family = _family_for(nature)
+    # Désambiguïsation contextuelle (légende + OCR), calculée AVANT la famille :
+    # elle prime sur le mapping par famille quand elle s'applique.
+    contexte = (str(caption or '') + ' ' + ' '.join(str(t) for t in (ocr_text or []))).lower()
+    codes_prio = None
+    # Règles contextuelles prioritaires (s'appliquent même sans mapping direct,
+    # pour ne pas court-circuiter les familles qui posent des questions §9/§29) :
+    # « montre » connectée -> 9102 ; « ballon » aérostat -> 8801.
+    if nature == 'montre' and any(w in contexte for w in ('connectée', 'connectee', 'smart', 'apple watch', 'numérique', 'numerique')):
+        codes_prio = ['9102']
+    elif nature == 'ballon' and any(w in contexte for w in ('aérostat', 'aerostat', 'montgolfière', 'montgolfiere', 'dirigeable', 'ballon dirigeable')):
+        codes_prio = ['8801']
+    elif nature == 'téléphone' and any(w in contexte for w in ('smartphone', 'mobile', 'iphone', 'android', 'gsm', '4g', '5g', 'cellulaire')):
+        codes_prio = ['851713']
+    elif nature in _OBJETS_VERS_CODES:
+        codes_prio = list(_OBJETS_VERS_CODES[nature])
+        # « raquette » : tennis de table/ping-pong -> 9506 11 ; tennis -> 9506 61.
+        if nature == 'raquette':
+            if any(w in contexte for w in ('ping-pong', 'ping pong', 'tennis de table', 'table tennis', 'bakelite', 'bakélite')):
+                codes_prio = ['950611']
+            elif any(w in contexte for w in ('tennis', 'wilson', 'babolat', 'head')):
+                codes_prio = ['950661']
+        # « sac à dos » -> 4202 92 (sacs à dos), pas 4202 11 (sacs à main).
+        if nature in ('sac', 'valise') and any(w in contexte for w in ('à dos', 'a dos', 'backpack', 'sac à dos')):
+            codes_prio = ['420292']
+        # « lunettes de vue » (correctrices/optique, sans « soleil ») -> 9004.
+        if nature == 'lunettes de soleil' and any(w in contexte for w in ('de vue', 'correctrices', 'correcteur', 'optique', 'vue')) and 'soleil' not in contexte:
+            codes_prio = ['9004']
     result = {
         'statut': 'impossible',
         'principe': "Le moteur tarifaire classe à partir des faits identifiés; "
@@ -151,6 +209,31 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         'questions': [],
         'informations_manquantes': [],
     }
+    if codes_prio:
+        # V3.9.3 : mapping direct vers des codes TARIC prioritaires (déterministe,
+        # sans faux positifs) — il prime même quand une famille existe, car la
+        # désambiguïsation contextuelle (codes_prio) a été calculée avant.
+        from server.tariff.search import _index
+        codes_db, _, _ = _index()
+        candidats_directs = []
+        for c in codes_db:
+            if any(c['code10'].startswith(p) for p in codes_prio):
+                candidats_directs.append({
+                    'code': c['code'], 'code10': c['code10'],
+                    'designation': c['designation'],
+                    'confiance': 0.70,
+                    'raisons': [f'objet détecté « {nature} » -> chapitre {codes_prio[0]}'],
+                    'taux_indicatif_droits': f"{c['taux_pays_tiers']:.3f}" if c['taux_pays_tiers'] is not None else None,
+                    'statut': 'propose',
+                })
+        if candidats_directs:
+            candidats_directs.sort(key=lambda x: (-x['confiance'], x['code']))
+            result['statut'] = 'candidats_a_departager'
+            result['candidats'] = candidats_directs[:5]
+            result['famille'] = nature
+            result['raison'] = f'objet détecté « {nature} », chapitre tarifaire {codes_prio[0]}'
+            conforter(result['candidats'], [nature, caption] + list(ocr_text or []))
+            return result
     if not family:
         # Aucune famille codée ne correspond : essai par désignation dans la
         # nomenclature officielle (§9 : proposer des candidats plutôt que

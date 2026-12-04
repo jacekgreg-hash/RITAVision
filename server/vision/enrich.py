@@ -18,6 +18,7 @@ import re
 from typing import Any
 
 from server.utils.brands import find_brand
+from server.evidence.engine import looks_like_identifier
 
 # Confiance de perception seule (Florence). Reste sous le plafond de 0.30 que
 # `fuse()` applique aux preuves « vision ». Valeurs de départ à calibrer.
@@ -78,6 +79,9 @@ _OBJECTS = (
     (('drill', 'perceuse'), 'perceuse'),
     (('smartphone', 'phone', 'téléphone', 'telephone'), 'téléphone'),
     (('headphone', 'headphones', 'earbuds', 'casque'), 'casque audio'),
+    (('helmet', 'casque de vélo', 'casque de protection', 'head protection'), 'casque de protection'),
+    (('speaker', 'enceinte', 'enceinte bluetooth', 'haut-parleur'), 'enceinte acoustique'),
+    (('sunglasses', 'lunettes de soleil', 'lunettes'), 'lunettes de soleil'),
     (('watch', 'montre'), 'montre'),
     (('bag', 'backpack', 'handbag', 'sac'), 'sac'),
     (('suitcase', 'luggage', 'valise'), 'valise'),
@@ -112,6 +116,7 @@ _OBJECTS = (
     (('furniture', 'meuble', 'meubles'), 'meuble'),
     # V2.14.1 : sport / jouets
     (('bicycle', 'bike', 'vélo', 'velo'), 'vélo'),
+    (('scooter', 'trottinette', 'trottinettes'), 'trottinette'),
     (('racket', 'racquet', 'raquette'), 'raquette'),
     (('football', 'soccer ball', 'ballon'), 'ballon'),
     (('plush', 'teddy', 'peluche'), 'peluche'),
@@ -162,9 +167,56 @@ _SHOWS_VERB = re.compile(r"\b(?:la\s+(?:photographie|photo)|l'?image|cette\s+(?:
 
 def object_category(caption: str) -> str | None:
     low = _SHOWS_VERB.sub(' ', str(caption or '').lower())
+    # Règle contextuelle : « casque » sans contexte audio (écoute, musique,
+    # micro…) = casque de protection (6506), pas casque audio (8518). Le mot
+    # « casque » seul matchait « casque audio » en premier dans _OBJECTS.
+    if _has_word(low, 'casque') and not any(_has_word(low, w) for w in ('audio', 'écoute', 'ecoute', 'musique', 'micro', 'headphone', 'bluetooth', 'écouteurs', 'ecouteurs')):
+        return 'casque de protection'
     for words, label in _OBJECTS:
         if any(_has_word(low, w) for w in words):
             return label
+    return None
+
+
+# Extraction de la marque telle que la légende l'énonce explicitement
+# (« de la marque X », « marque \"X\" », « brand X ») — 2e chance quand la liste
+# de marques connues ne contient pas la marque (ex. iPhone, Trek, Ray-Ban).
+_BRAND_CLAUSE = re.compile(
+    r"\b(?:de la |de |by )?marque\s+"
+    r"(?:[\"'“”«»]\s*(?P<q>[^\"'“”«»]{2,30})\s*[\"'“”«»]|(?P<b>[A-ZÀ-Ý][\wÀ-ÿ'&.\-]*(?:\s+[A-Z0-9À-Ý][\wÀ-ÿ'&.\-]*)?))",
+    re.I,
+)
+# Extraction d'un identifiant de modèle énoncé explicitement
+# (« modèle \"WH-1000\" », « nommé \"K380\" », ou tout identifiant entre guillemets).
+_MODEL_CLAUSE = re.compile(
+    r"\b(?:mod[eè]le|model|r[eé]f[eé]rence|reference|nomm[eé]|called|named)\s+"
+    r"(?:[\"'“”«`]\s*(?P<q>[^\"'“”«`]{2,24})\s*[\"'“”«`]|(?P<m>[A-Za-z0-9][\w.\-/]{1,23}))",
+    re.I,
+)
+_QUOTED = re.compile(r"[\"'“”«`]\s*(?P<q>[^\"'“”«`]{2,24})\s*[\"'“”«`]")
+_BRAND_STOP = {'inconnue', 'unknown', 'non', 'identifiée', 'identifiable', 'visible', 'lisible', 'marque'}
+
+
+def _extract_brand_clause(caption: str) -> str | None:
+    m = _BRAND_CLAUSE.search(str(caption or ''))
+    if not m:
+        return None
+    val = (m.group('q') or m.group('b') or '').strip().strip('.,;:!?')
+    if len(val) < 2 or len(val) > 30 or val.lower() in _BRAND_STOP:
+        return None
+    return val
+
+
+def _extract_model_clause(caption: str) -> str | None:
+    text = str(caption or '')
+    for m in _MODEL_CLAUSE.finditer(text):
+        val = (m.group('q') or m.group('m') or '').strip()
+        if looks_like_identifier(val):
+            return val
+    for m in _QUOTED.finditer(text):
+        val = (m.group('q') or '').strip()
+        if looks_like_identifier(val):
+            return val
     return None
 
 
@@ -181,8 +233,20 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
         # 2e chance : le texte lu par l'OCR (« NIKE » sur la languette, etc.).
         brand = find_brand(' | '.join(ocr_text or []))
         source = 'ocr' if brand else None
+    if not brand:
+        # 3e chance : la légende l'énonce explicitement (« de la marque X »).
+        # Reste une proposition (preuve faible) : jamais un « confirmé ».
+        brand = _extract_brand_clause(caption)
+        source = 'legende' if brand else None
     fast['marque'] = brand
     fast['marque_source'] = source
+
+    # Modèle/identifiant énoncé explicitement dans la légende (guillemets,
+    # « modèle X », « nommé X »). Posé dans `modele` : apply_evidence le traite
+    # comme candidat et ne le « confirmera » que si l'OCR le corrobore (§8).
+    model = _extract_model_clause(caption)
+    if model and not fast.get('modele'):
+        fast['modele'] = model
 
     phrase = short_object_phrase(caption)
     category = object_category(caption)
@@ -198,6 +262,11 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
     features = _collect(low, _FEATURES)
     # Couleurs d'abord (les plus discriminantes dans le catalogue), puis matières/éléments.
     fast['caracteristiques'] = [*colors, *features][:8]
+    # L'identifiant extrait de la légende compte comme caractéristique : il
+    # déclenche l'indice structurel du moteur de candidats quand il correspond
+    # au code modèle d'un produit du catalogue local.
+    if fast.get('modele') and fast['modele'] not in fast['caracteristiques']:
+        fast['caracteristiques'] = [*fast['caracteristiques'], fast['modele']][:8]
 
     # Texte visible = lignes OCR retenues (l'OCR reste une preuve, pas une décision).
     fast['texte_visible'] = list(ocr_text or [])[:5]

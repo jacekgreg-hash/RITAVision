@@ -59,6 +59,28 @@ SYNONYMES = {
     'chair': ('chaise',), 'chaises': ('chaise',), 'table': ('table',), 'tables': ('table',),
     'lamp': ('lampes',), 'lampe': ('lampes',), 'lampes': ('lampes',),
     'toy': ('jouets',), 'jouet': ('jouets',), 'jouets': ('jouets',),
+    # V3.9.3 : objets détectés par la vision mais dont le terme TARIC diffère
+    'enceinte acoustique': ('haut-parleur', 'haut-parleurs', 'enceinte'), 
+    'enceinte': ('haut-parleur', 'haut-parleurs'),
+    'speaker': ('haut-parleur', 'haut-parleurs'),
+    'lunettes de soleil': ('lunettes correctrices', 'lunettes protectrices', 'oculaires'),
+    'lunettes': ('lunettes correctrices', 'lunettes protectrices'),
+    'sunglasses': ('lunettes correctrices', 'lunettes protectrices'),
+    'casque de protection': ('coiffes de sécurité', 'articles de coiffure de sécurité'),
+    'helmet': ('coiffes de sécurité',),
+    'valise': ('malles', 'valises'),
+    'suitcase': ('malles', 'valises'),
+    'marteau': ('marteaux',),
+    'hammer': ('marteaux',),
+    'perceuse': ('perceuses', 'forets'),
+    'clavier': ('claviers',),
+    'keyboard': ('claviers',),
+    'imprimante': ('imprimantes',),
+    'printer': ('imprimantes',),
+    'raquette': ('raquettes',),
+    'racket': ('raquettes',),
+    'ballon': ('ballons',),
+    'ball': ('ballons',),
 }
 
 # Vocabulaire courant -> mots des NOTES EXPLICATIVES de la CN. Chaque entrée
@@ -87,7 +109,9 @@ CONFIANCE_MAX = 0.60
 # « nom » du produit) : distingue le produit lui-même de ses mentions
 # accessoires (ex. « casques » position 8518 vs viande « en casque », ou
 # bicyclette position 8712 vs pneus « pour bicyclettes » 4011).
-BONUS_POSITION = 1.5
+# V3.9.3 : augmenté à 2.5 — quand l'objet est détecté (ex: "enceinte"),
+# le match dans la position HS4 doit largement dominer les matchs accessoires.
+BONUS_POSITION = 3.0
 
 
 def _normalise(mot: str) -> str:
@@ -306,8 +330,12 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
                         'raison': "nature non trouvée dans la nomenclature officielle ; les autres "
                                   'mots (matière, couleur, marque) ne suffisent pas à proposer une '
                                   'position tarifaire'}
-    poids_texte = (3.0, 2.0, 1.0, 1.0, 1.0)  # nature/caractéristiques > légende/OCR
+    poids_texte = (8.0, 2.0, 1.0, 1.0, 1.0)  # V3.9.3 : nature détectée très dominante (8.0)
     scores: dict[int, dict] = {}
+    # V3.9.3 : pour la nature (rang 0), on collecte d'abord les matchs dans la
+    # position HS4 uniquement. Si on en trouve, les matchs accessoires (désignation
+    # seule) sont ignorés — sinon "lunettes" classerait en 4202 (étuis à lunettes).
+    position_only: dict[int, dict] = {}
     for rang, texte in enumerate(textes):
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
         for mot in _vocabulaire(texte):
@@ -315,6 +343,18 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
             formes = list(dict.fromkeys((mot,) + SYNONYMES.get(mot, ())))
             for forme in formes:
                 for i in index.get(forme, ()):  # O(1) par forme
+                    if rang == 0 and i in index_position.get(forme, set()):
+                        # V3.9.3 : le mot doit être dans les 3 premiers mots de la
+                        # position HS4 (le nom principal du produit), pas dans une
+                        # mention accessoire type "étuis à lunettes" (4202).
+                        pos_mots = _vocabulaire(codes[i].get('position') or '')
+                        if forme in pos_mots[:6]:
+                            s = position_only.setdefault(i, {'score': 0.0, 'raisons': set()})
+                            s['score'] += poids * (1 + BONUS_POSITION)
+                            s['raisons'].add(f'position tarifaire contenant « {mot} »')
+                        continue
+                    if rang == 0:
+                        continue  # nature: ignorer les matchs hors position si on a des matchs position
                     s = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
                     s['score'] += poids
                     if i in index_position.get(forme, set()):
@@ -322,6 +362,12 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
                         s['raisons'].add(f'position tarifaire contenant « {mot} »')
                     else:
                         s['raisons'].add(f'désignation contenant « {mot} »')
+    # Fusion : les matchs position de la nature priment sur tout le reste
+    if position_only:
+        for i, s in position_only.items():
+            t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
+            t['score'] += s['score']
+            t['raisons'].update(s['raisons'])
     if not scores:
         return {'statut': 'aucun_resultat', 'candidats': []}
 
