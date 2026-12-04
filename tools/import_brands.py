@@ -205,6 +205,13 @@ def _write_stopwords(dynamiques: set[str], total_libelles: int) -> None:
     automatiquement (fréquence dans le registre). brands.py lit ce fichier :
     une seule source de vérité pour l'import ET le runtime."""
     base = {w.lower() for w in STOPLIST} | {w.lower() for w in EXTRA_STOPWORDS}
+    # + liste de fréquences linguistiques FR (data/stopwords_freq_fr.json, générée
+    # par tools/gen_stopwords_freq.py) : mots très fréquents de la langue.
+    try:
+        freq = json.loads((ROOT / 'data' / 'stopwords_freq_fr.json').read_text(encoding='utf-8')).get('stopwords', [])
+        base |= {w.lower() for w in freq}
+    except Exception:
+        pass
     fusion = sorted(base | {w.lower() for w in dynamiques})
     _STOPWORDS_FILE.write_text(json.dumps({
         'note': 'Stoplist de base (tools/import_brands.py) + détection auto (tokens présents dans >= 0.05% des libellés déposés = mot commun). Régénéré par tools/import_brands.py.',
@@ -334,7 +341,8 @@ def main() -> None:
     # des libellés déposés (min. 50 occurrences) est un mot générique, pas un
     # nom de marque (« sur », « un », « mobile », « cercle »…). Cela évite
     # d'allonger la stoplist manuelle à chaque faux positif.
-    seuil = max(20, int(0.0005 * max(1, total)))
+    pct = float(os.getenv('STOPWORD_FREQ_PCT', '0.05'))  # % des libellés, ajustable
+    seuil = max(20, int(pct / 100.0 * max(1, total)))
     stopwords_auto = {t for t, c in token_freq.items() if c >= seuil}
     print(f'  stopwords auto-détectés (>= {seuil} occurrences sur {total} libellés) : {len(stopwords_auto)}')
     _write_stopwords(stopwords_auto, total)
