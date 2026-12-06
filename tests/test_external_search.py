@@ -20,15 +20,21 @@ class FakeProvider:
 
 
 def test_query_does_not_trust_weak_qwen_identifier():
+    # L'identifiant "modele_candidate" issu du LLM (peu fiable) ne doit jamais
+    # alimenter une requête ; seuls les textes OCR correspondant au motif
+    # modèle (ex. "P-1000" lu sur l'image) sont retenus.
     vision = {
         'marque': 'Nike',
         'objet': 'chaussure de sport',
         'modele_candidate': 'P-1000',
         'caracteristiques': ['argenté brillant', 'lacets', 'semelle épaisse'],
     }
-    queries = build_queries(vision, ['SD attr', 'aaa ag', 'P-1000'])
+    queries = build_queries(vision, ['SD attr', 'aaa ag'])
     assert not any('P-1000' in q for q in queries)
     assert any('Nike' in q for q in queries)
+    # Un vrai identifiant lu par OCR (motif lettre-chiffres) est bien utilisé
+    queries_ocr = build_queries(vision, ['P-1000'])
+    assert any('P-1000' in q for q in queries_ocr)
 
 
 def test_external_candidate_extraction():

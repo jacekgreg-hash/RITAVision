@@ -4,7 +4,7 @@ from server.candidates.web_search import WebResult, ImageResult, extract_product
 from server.candidates.external import search_external
 from PIL import Image
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[2]
 IMG=ROOT/'data'/'reference_images'/'NIKE-P-6000.jpg'
 
 assert extract_product_models('Nike 2026 - Air Force 1 - de 100 en 1978') == ['Air Force 1']

@@ -40,8 +40,10 @@ Florence (désactivable avec `RITA_PRELOAD=0`, inutile si `VISION_ENGINE=mistral
 ## Tests
 
 `python -m pip install -r requirements-dev.txt` puis `python -m pytest tests` (tests
-unitaires sans réseau, sans Florence ni PaddleOCR). `test_v213_florence.py` reste le
-test manuel de la légende Florence ; `test_api.py` le test manuel de bout en bout.
+unitaires sans réseau, sans Florence ni PaddleOCR). Les scripts de test manuels
+(s serveur requis, images de test) sont dans `tests/manual/` — voir
+`tests/manual/README.md` ; ex. `tests/manual/test_v213_florence.py` pour la légende
+Florence, `tests/manual/test_api.py` pour le test de bout en bout.
 
 ## Budget de temps et coûts (V2.14 — §22)
 

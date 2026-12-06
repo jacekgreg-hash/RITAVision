@@ -3,7 +3,7 @@ from pathlib import Path
 from server.vision.ollama import analyze, MODEL
 from server.ocr.tesseract import ocr
 
-IMAGE = Path(__file__).resolve().parent / "data" / "reference_images" / "NIKE-P-6000.jpg"
+IMAGE = Path(__file__).resolve().parents[2] / "data" / "reference_images" / "NIKE-P-6000.jpg"
 
 if __name__ == "__main__":
     print(f"VISION_MODEL={MODEL}")

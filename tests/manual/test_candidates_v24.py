@@ -2,7 +2,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance
 from server.candidates.engine import search_candidates
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[2]
 IMG = BASE / 'data' / 'reference_images' / 'NIKE-P-6000.jpg'
 
 
