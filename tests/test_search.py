@@ -146,3 +146,23 @@ def test_recherche_cuillere_inox_visée_8215():
     assert r['candidats']
     assert r['candidats'][0]['code'].startswith('8215')
     assert not r['candidats'][0]['code'].startswith('7218')
+
+
+def test_audit_marchandises_nom_tete_et_gate_chapitre():
+    # Régression audit V3.9.5 : nom-tête + gate chapitre + matières pénalisées.
+    from server.tariff.engine import propose_classement
+    cas = [
+        ('casserole en acier inoxydable avec couvercle', '7323'),
+        ('jean en denim coupe droite', '6203'),
+        ('portefeuille en cuir avec compartiments', '4202'),
+        ('parapluie pliant en nylon avec manche en bois', '6601'),
+        ('chargeur de téléphone mural avec prise USB', '8504'),
+        ('savon solide en boîte', '3401'),
+        ('t-shirt en coton manches courtes', '6109'),
+        ('casque audio sans fil réduction de bruit', '8518'),
+    ]
+    for caption, attendu in cas:
+        r = propose_classement({'objet': None}, caption, [])
+        assert r['candidats'], caption
+        top = r['candidats'][0]['code'].replace(' ', '')
+        assert top.startswith(attendu), f'{caption!r} -> {top} au lieu de {attendu}'

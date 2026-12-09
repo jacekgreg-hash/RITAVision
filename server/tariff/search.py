@@ -52,6 +52,14 @@ STOPWORDS = {
     'couleur', 'couleurs', 'teinte', 'teintes', 'aspect', 'finition', 'apparence',
     'lisse', 'brillant', 'brillante', 'mat', 'mate', 'pale', 'principale', 'principales',
     'interieur', 'interieure', 'exterieur', 'exterieure', 'surface',
+    # V3.9.5 (audit marchandises) : mesures, formes et contenants génériques
+    # qui matchaient des positions HS4 (taille->2515, poids->6002, matière->9601,
+    # modèle->8480, largeur->6002, emballage->3105, contenant->8481, support->5904...)
+    'taille', 'poids', 'matiere', 'modele', 'nuance', 'dimension', 'hauteur',
+    'largeur', 'longueur', 'epaisseur', 'diametre', 'materiau', 'materiel',
+    'presentation', 'emballage', 'contenant', 'support', 'cadre', 'couverture',
+    'reliure', 'ronde', 'cylindrique', 'rectangulaire', 'ovale', 'carre', 'carree',
+    'plat', 'plate', 'petit', 'petite', 'grand', 'grande',
 }
 
 # Synonymes explicites anglais/abréviations -> mot des désignations FR TARIC.
@@ -98,6 +106,16 @@ SYNONYMES = {
     'assiette': ('vaisselle',),
     'cuillère': ('cuiller',),
     'cuillere': ('cuiller',),
+    # V3.9.5 (audit marchandises) : noms courants -> vocabulaire CN des positions
+    'casserole': ('menage',),
+    'vase': ('decoration',),
+    'souris': ('traitement', 'information'),
+    'ampoule': ('lampe',),
+    'shampoing': ('capillaires',),
+    'jean': ('pantalon',),
+    'chargeur': ('transformateur',),
+    'montre': ('montre-bracelet', 'horlogerie'),
+    'brosse': ('brosse',),
 }
 
 # Vocabulaire courant -> mots des NOTES EXPLICATIVES de la CN. Chaque entrée
@@ -365,9 +383,25 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
     # position HS4 uniquement. Si on en trouve, les matchs accessoires (désignation
     # seule) sont ignorés — sinon "lunettes" classerait en 4202 (étuis à lunettes).
     position_only: dict[int, dict] = {}
+    # V3.9.5 : NOM-TÊTE — si le premier mot de la nature (l'objet nommé) a un
+    # match de POSITION dans la nomenclature (signal fort : l'objet est nommé
+    # en tête de position HS4), le rang 0 ne porte QUE sur lui. Si le nom-tête
+    # n'a que des matchs de désignation (ex. « perceuse » n'est pas en tête de
+    # la position 8467 « Outils à main... »), on garde tous les mots du rang 0.
+    nature_mots = _vocabulaire(textes[0]) if textes else []
+    head_ok = False
+    if nature_mots:
+        head_formes = _formes(nature_mots[0])
+        head_pos = any(index_position.get(f) for f in head_formes)
+        head_any = any(index.get(f) for f in head_formes)
+        autres_pos = any(index_position.get(f) for m in nature_mots[1:] for f in _formes(m))
+        head_ok = head_any and (head_pos or not autres_pos)
     for rang, texte in enumerate(textes):
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
-        for mot in _vocabulaire(texte):
+        mots = _vocabulaire(texte)
+        if rang == 0 and head_ok:
+            mots = [nature_mots[0]]
+        for mot in mots:
             # Le mot et ses synonymes dédoublonnés (ex. « vélo » -> bicyclette).
             # V3.9.4 : une matière (acier, céramique...) pèse moins qu'un nom
             # d'objet — « cuillère en acier inoxydable » doit viser 8215,
@@ -418,6 +452,16 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
 
     tries = sorted(scores.items(),
                    key=lambda kv: (-(kv[1]['score'] + bonus(codes[kv[0]])), codes[kv[0]]['code10']))
+    # V3.9.5 : GATE CHAPITRE — si le nom-tête matche en position dans UN SEUL
+    # chapitre HS, on ne garde que ce chapitre. Tue la classe d'erreurs
+    # « la matière gagne » : cuillère -> 8215 (ch. 82), pas 7218 (ch. 72).
+    # Si plusieurs chapitres matchent en position (bouteille : 7010 verre ET
+    # 3923 plastique), PAS de gate : la matière doit départager.
+    if tries and head_ok:
+        chapitres_pos = {codes[i]['code10'][:2] for i in position_only}
+        if len(chapitres_pos) == 1:
+            chapitre = next(iter(chapitres_pos))
+            tries = [kv for kv in tries if codes[kv[0]]['code10'][:2] == chapitre]
     meilleur = tries[0][1]['score'] + bonus(codes[tries[0][0]])
     candidats = []
     for i, s in tries[:limite]:

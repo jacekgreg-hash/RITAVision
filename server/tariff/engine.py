@@ -92,6 +92,12 @@ _MOTS_VIDES_LEGENDE = {
     'couleur', 'couleurs', 'teinte', 'aspect', 'finition', 'apparence', 'lisse',
     'brillant', 'brillante', 'mat', 'pâle', 'pale', 'principale', 'principal',
     'intérieur', 'interieur', 'extérieur', 'exterieur', 'surface',
+    # V3.9.5 : mesures, formes et contenants génériques (audit marchandises)
+    'taille', 'poids', 'matière', 'modèle', 'nuance', 'dimension', 'hauteur',
+    'largeur', 'longueur', 'épaisseur', 'diamètre', 'matériau', 'matériel',
+    'présentation', 'emballage', 'contenant', 'support', 'cadre', 'couverture',
+    'reliure', 'ronde', 'cylindrique', 'rectangulaire', 'ovale', 'carré',
+    'carrée', 'plat', 'plate', 'petit', 'petite', 'grand', 'grande',
 }
 
 
@@ -169,6 +175,28 @@ _OBJETS_VERS_CODES = {
     'tasse': ['6912'],
     'mug': ['6912'],
     'cuillère': ['8215'],
+    # V3.9.5 : audit marchandises courantes (mapping chapitre quand la vision
+    # a posé la nature)
+    'casserole': ['7323'],
+    'vase': ['7013'],
+    'souris': ['8471'],
+    'ampoule': ['8539'],
+    'shampoing': ['3305'],
+    'jean': ['6203'],
+    'brosse à dents': ['9608'],
+    'chargeur': ['8504'],
+    'télécommande': ['8526'],
+    # NB : pas de mapping 'montre' ici — la famille horlogerie gère le
+    # discriminant « mouvement » (9101 vs 9102), le mapping casserait ce test.
+    'serviette': ['6302'],
+    'oreiller': ['9404'],
+    'parapluie': ['6601'],
+    'portefeuille': ['4202'],
+    'ceinture': ['4203', '9021'],
+    'manteau': ['6101', '6102', '6110'],
+    't-shirt': ['6109'],
+    'lampe': ['9405'],
+    'couteau': ['8211', '8208'],
 }
 
 
