@@ -390,12 +390,18 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
     # la position 8467 « Outils à main... »), on garde tous les mots du rang 0.
     nature_mots = _vocabulaire(textes[0]) if textes else []
     head_ok = False
+    head_pos = False
     if nature_mots:
         head_formes = _formes(nature_mots[0])
         # Restriction au nom-tête UNIQUEMENT s'il a un match de POSITION
         # (signal fort). Sinon (ex. « perceuse » absent des têtes de position),
         # on garde tous les mots du rang 0 (« électrique » départage 8467).
-        head_ok = any(index_position.get(f) for f in head_formes)
+        head_pos = any(index_position.get(f) for f in head_formes)
+        head_ok = head_pos
+        # V3.9.7 : si le nom-tête matche des positions dans PLUSIEURS chapitres
+        # (bouteille : 7010 verre ET 3923 plastique), la matière doit départager.
+        head_pos_chapitres = {codes[i]['code10'][:2] for f in head_formes for i in index_position.get(f, ())}
+        head_pos_multi = len(head_pos_chapitres) > 1
     rang0_desig: dict[int, dict] = {}  # matchs de désignation du rang 0 (en attente)
     for rang, texte in enumerate(textes):
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
@@ -407,7 +413,13 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
             # V3.9.4 : une matière (acier, céramique...) pèse moins qu'un nom
             # d'objet — « cuillère en acier inoxydable » doit viser 8215,
             # pas 7218 (lingots d'aciers inoxydables).
-            poids_mot = poids * (0.35 if mot in MATIERES else 1.0)
+            # V3.9.7 : MAIS si le nom-tête n'a aucun match de position, la
+            # matière/usage devient le discriminant (bouteille plastique 3923
+            # vs verre 7010 se joue sur la matière).
+            if mot in MATIERES:
+                poids_mot = poids * (0.35 if (head_pos and not head_pos_multi) else 1.2)
+            else:
+                poids_mot = poids
             formes = _formes(mot)
             for forme in formes:
                 for i in index.get(forme, ()):  # O(1) par forme

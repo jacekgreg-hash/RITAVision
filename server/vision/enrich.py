@@ -238,6 +238,13 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
         # Reste une proposition (preuve faible) : jamais un « confirmé ».
         brand = _extract_brand_clause(caption)
         source = 'legende' if brand else None
+    if not brand:
+        # 4e chance (V3.9.7) : fuzzy matching sur l'OCR bruité (NIIKE -> Nike),
+        # marques sûres uniquement (seed + catalogue), jamais les 50k INPI.
+        from server.utils.brands import find_brand_fuzzy
+        fb = find_brand_fuzzy(' | '.join(ocr_text or []))
+        if fb:
+            brand, source = fb, 'ocr_flou'
     fast['marque'] = brand
     fast['marque_source'] = source
 
@@ -247,6 +254,17 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
     model = _extract_model_clause(caption)
     if model and not fast.get('modele'):
         fast['modele'] = model
+    if not fast.get('modele') and not fast.get('modele_candidate'):
+        # V3.9.7 : regex « référence produit » directement sur l'OCR de la photo
+        # (P-6000, WH-1000XM5, GSR 18V-60...) — candidat FAIBLE (modele_candidate),
+        # jamais un modele confirmé sans corroboration.
+        from server.candidates.web_search import extract_product_models
+        try:
+            ocr_models = extract_product_models(' | '.join(ocr_text or []), brand or '')
+        except Exception:
+            ocr_models = []
+        if ocr_models:
+            fast['modele_candidate'] = ocr_models[0]
 
     phrase = short_object_phrase(caption)
     category = object_category(caption)

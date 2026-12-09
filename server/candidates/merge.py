@@ -132,3 +132,9 @@ def apply_candidate_decision_to_produit(produit: dict, decision: dict, candidate
     produit['modele_candidate'] = top['modele']
     produit['modele_statut'] = 'probable' if decision['statut'] == 'candidat_fort' else 'a_verifier'
     produit['modele_confiance_moteur'] = decision.get('confiance', 0.0)
+    # V3.9.7 : chaînage identification -> classement — si le candidat dominant
+    # est un produit du catalogue portant un code TARIC connu, on le propage
+    # comme suggestion (le moteur tarifaire la privilégie, sans jamais
+    # « confirmer » : §29).
+    if decision.get('statut') == 'candidat_fort' and top.get('code_taric'):
+        produit['code_taric_suggere'] = top['code_taric']

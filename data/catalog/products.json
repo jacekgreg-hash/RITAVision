@@ -29,7 +29,8 @@
         "aspect argenté"
       ],
       "image": "NIKE-P-6000.jpg",
-      "source": "fixture_regression_locale"
+      "source": "fixture_regression_locale",
+      "code_taric": "6403 51 00"
     },
     {
       "id": "nike-p-1000-decoy",
@@ -41,7 +42,8 @@
         "chaussure de sport"
       ],
       "image": null,
-      "source": "fixture_decoy"
+      "source": "fixture_decoy",
+      "code_taric": "6403 51 00"
     }
   ]
 }

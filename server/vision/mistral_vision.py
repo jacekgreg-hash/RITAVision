@@ -49,6 +49,10 @@ PROMPT = (
     "identification douanière. Décris uniquement ce qui est visible : nature du produit, "
     "marque lisible, texte visible, couleurs, matières apparentes, caractéristiques "
     "distinctives, usage évident. N'invente aucune information absente de l'image. "
+    "V3.9.7 : transcris EXACTEMENT tout texte, logo, référence ou code visible sur l'objet "
+    "(marque, modèle, numéro de série, étiquette), même partiel ou petit, entre guillemets. "
+    "Indique aussi la matière principale et l'usage évident (ex. « poêle à frire », "
+    "« câble pour recharger un téléphone »). "
     "Réponds en une seule phrase complète, en français."
 )
 

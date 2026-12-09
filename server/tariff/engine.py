@@ -208,6 +208,9 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
     base = load_base()
     nature = str((produit or {}).get('objet') or '').strip().lower()
     family_key, family = _family_for(nature)
+    # V3.9.7 : chaînage identification -> classement. Si le candidat produit
+    # dominant porte un code TARIC (catalogue), il devient le candidat prioritaire.
+    # (Bloc exécuté après la construction de `result`, voir plus bas.)
     # Désambiguïsation contextuelle (légende + OCR), calculée AVANT la famille :
     # elle prime sur le mapping par famille quand elle s'applique.
     contexte = (str(caption or '') + ' ' + ' '.join(str(t) for t in (ocr_text or []))).lower()
@@ -247,6 +250,30 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         'questions': [],
         'informations_manquantes': [],
     }
+    # V3.9.7 : code TARIC suggéré par l'identification (candidat catalogue
+    # dominant) -> candidat prioritaire, sans jamais « confirmer » (§29).
+    code_hint = re.sub(r'\s+', '', str((produit or {}).get('code_taric_suggere') or ''))
+    if code_hint:
+        from server.tariff.search import _index
+        codes_db, _, _ = _index()
+        # code_hint est un code CN8 (ex. 6403 51 00) : s'il n'a pas d'entrée
+        # TARIC10 exacte, on retombe sur ses subdivisions (préfixe CN6).
+        matches = [c for c in codes_db if c['code10'].startswith(code_hint[:8])]
+        if not matches and len(code_hint) >= 6:
+            matches = [c for c in codes_db if c['code10'].startswith(code_hint[:6])]
+        if matches:
+            c = matches[0]
+            result['statut'] = 'candidat_dominant'
+            result['famille'] = nature or None
+            result['candidats'] = [{
+                'code': c['code'], 'code10': c['code10'], 'designation': c['designation'],
+                'confiance': 0.85,
+                'raisons': [f"code TARIC {c['code']} associé au produit identifié (catalogue) — proposition, décision à l'utilisateur (§29)"],
+                'taux_indicatif_droits': f"{c['taux_pays_tiers']:.3f}" if c['taux_pays_tiers'] is not None else None,
+                'statut': 'propose',
+            }]
+            result['raison'] = 'code TARIC du catalogue pour le produit identifié'
+            return result
     if codes_prio:
         # V3.9.3 : mapping direct vers des codes TARIC prioritaires (déterministe,
         # sans faux positifs) — il prime même quand une famille existe, car la

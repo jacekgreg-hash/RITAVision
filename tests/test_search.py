@@ -186,3 +186,33 @@ def test_banc_ambiguites_semantiques_phase3():
     # Cas ambigu : le moteur ne tranche pas seul -> question posée, statut faible
     r = propose_classement({'objet': None}, 'bouteille en plastique transparent avec bouchon vissable', [])
     assert r['statut'] in ('candidats_a_departager', 'impossible')
+
+
+def test_marque_fuzzy_ocr_et_non_faux_positif():
+    # V3.9.7 : fuzzy Levenshtein sur l'OCR bruité (marques sûres uniquement)
+    from server.utils.brands import find_brand_fuzzy
+    assert find_brand_fuzzy('NIIKE P-6000 sur languette') == 'Nike'
+    assert find_brand_fuzzy('LISSE 2024') is None  # pas de faux positif
+    assert find_brand_fuzzy('BOCH') is None       # token trop court
+
+
+def test_modele_extrait_par_regex_sur_ocr():
+    # V3.9.7 : la référence produit lue par OCR alimente modele_candidate (faible)
+    from server.vision.enrich import enrich_vision
+    fast = {'caption': 'chaussure de sport noire', 'marque': None}
+    enrich_vision(fast, ['NIKE', 'P-6000', 'ref CN0149-001'])
+    assert fast['marque'] == 'Nike'
+    assert fast.get('modele_candidate') == 'P-6000'
+
+
+def test_code_taric_catalogue_propage_si_candidat_fort():
+    # V3.9.7 : chaînage identification -> classement via code_taric du catalogue
+    from server.candidates.merge import apply_candidate_decision_to_produit
+    from server.tariff.engine import propose_classement
+    produit = {}
+    decision = {'statut': 'candidat_fort', 'candidat': 'candidate:nike:p6000', 'confiance': 0.9}
+    cands = [{'id': 'candidate:nike:p6000', 'modele': 'P-6000', 'code_taric': '6403 51 00'}]
+    apply_candidate_decision_to_produit(produit, decision, cands)
+    assert produit.get('code_taric_suggere') == '6403 51 00'
+    r = propose_classement(produit, 'chaussure de sport Nike P-6000', [])
+    assert r['candidats'] and r['candidats'][0]['code'].replace(' ', '').startswith('640351')

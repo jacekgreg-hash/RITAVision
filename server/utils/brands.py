@@ -180,3 +180,49 @@ def find_brand(text: str | None, extra: tuple[str, ...] | list[str] = ()) -> str
         return hit
     # 2) Sinon, marques déposées (INPI/EUIPO importées localement).
     return _cherche(words, bigrams)
+
+
+def _lev(a: str, b: str, cap: int = 2) -> int:
+    """Distance de Levenshtein, arrêtée à `cap` (suffisant pour du fuzzy OCR)."""
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        best = i
+        for j, cb in enumerate(b, 1):
+            v = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            cur.append(v)
+            best = min(best, v)
+        if best > cap:
+            return cap + 1
+        prev = cur
+    return prev[-1]
+
+
+def find_brand_fuzzy(text: str | None) -> str | None:
+    """Marque par fuzzy matching (OCR bruité) — distance de Levenshtein.
+
+    S'applique UNIQUEMENT aux marques sûres (seed + catalogue, ~100 entrées,
+    pas aux 50k INPI) : un token OCR de len>=5 à distance <=1 (ou <=2 si
+    len>=9) d'une marque connue. Ex. « LISSE » -> non, mais « NIIKE » -> Nike.
+    """
+    text = str(text or '')
+    toks = re.findall(r"[0-9A-Za-zÀ-ÿ'&.-]+", text.lower())
+    if not toks:
+        return None
+    candidates = [b for b in (*SEED_BRANDS, *_catalog_brands()) if b]
+    best: str | None = None
+    best_d = 99
+    for t in toks:
+        if len(t) < 5:
+            continue
+        for brand in candidates:
+            bl = brand.lower()
+            d = _lev(t, bl, cap=2)
+            if d <= (1 if len(t) < 9 else 2) and d < best_d:
+                # on évite les faux positifs type "sale" -> "Seiko" (d=2)
+                if d == 2 and len(t) < 9:
+                    continue
+                best, best_d = brand, d
+    return best
