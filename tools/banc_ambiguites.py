@@ -24,7 +24,7 @@ CAS = [
     ('montre connectée', 'montre connectée smartwatch écran tactile bracelet silicone', '9102'),
     ('ampoule LED', 'ampoule LED vissable culot E27 pour lampe de salon', '8539'),
     ('câble USB', 'câble USB-C pour recharger un téléphone', '8544'),
-    ('brosse à dents', 'brosse à dents manuelle pour se brosser les dents', '9608'),
+    ('brosse à dents', 'brosse à dents manuelle pour se brosser les dents', '9603'),
     ('serviette de toilette', 'serviette de toilette en éponge de coton pour se sécher', '6302'),
     ('vase', 'vase en verre pour mettre des fleurs', '7013'),
 ]

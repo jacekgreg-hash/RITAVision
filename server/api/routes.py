@@ -78,7 +78,7 @@ def _read_upload(image: UploadFile) -> Path:
 # et n'affiche que le droit de pays tiers indicatif ; avec elle, le moteur fiscal
 # estime les droits par candidat (§16) — la préférence reste SUR JUSTIFICATIF.
 @router.post('/api/v1/analysis')
-def analysis(image: UploadFile=File(...), origine: str=Form(None)):
+def analysis(image: UploadFile=File(...), origine: str=Form(None), date_operation: str=Form(None)):
     path=_read_upload(image)
     started=time.time()
     try:
@@ -141,7 +141,26 @@ def analysis(image: UploadFile=File(...), origine: str=Form(None)):
                  'temps_total':round(total,2),'verification_effectuee':False,
                  'suivi_couts':suivi_couts,
                  'principe':'La vision décrit; l\'OCR lit; la recherche externe apporte des preuves; Python fusionne et classe les hypothèses'}
-        response=fuse(vision['fast'],ocr_text,timings,[]).model_dump(mode='json')
+        # V3.10 : preuves tarifaires pondérées (§4/§8) — texte normatif,
+        # nomenclature et avis de classement applicables à la date d'opération,
+        # joints à la fusion de preuves avec leur poids juridique.
+        preuves_tarifaires_fusion = []
+        tarif_preuves = {'statut': 'indisponible'}
+        try:
+            import datetime as _dt
+            from sources_tarifaires.service import rechercher_preuves, preuves_pour_fusion
+            objet_preuve = str(vision['fast'].get('objet') or '').strip()
+            if not objet_preuve:
+                objet_preuve = ' '.join((vision['fast'].get('caption') or '').split()[:6])
+            date_op = (date_operation or _dt.date.today().isoformat()).strip()
+            if objet_preuve:
+                tarif_preuves = rechercher_preuves(
+                    objet_preuve, vision['fast'].get('caption') or '', date_op)
+                preuves_tarifaires_fusion = preuves_pour_fusion(tarif_preuves)
+        except Exception as exc:
+            tarif_preuves = {'statut': 'indisponible', 'raison': f'{type(exc).__name__}: {exc}'}
+        response=fuse(vision['fast'],ocr_text,timings,[],preuves_tarifaires=preuves_tarifaires_fusion).model_dump(mode='json')
+        response['preuves_tarifaires'] = tarif_preuves
         response['candidats']=candidate_search
         decision=candidate_decision(candidate_search)
         response['decision_candidat']=decision

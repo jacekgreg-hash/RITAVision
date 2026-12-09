@@ -147,3 +147,44 @@ def preuves(
     # Garde-fou : le contrat de sortie doit rester sérialisable en JSON
     json.dumps(resultat)
     return resultat
+
+
+def preuves_pour_fusion(resultat: dict) -> list[dict]:
+    """Adapte les preuves tarifaires au format Evidence de la fusion (§8).
+
+    Chaque preuve est pondérée par le poids_juridique de sa source
+    (1 = contraignant -> 0.90 ; 6 = indicatif -> 0.30). Le rôle « support »
+    est réservé aux sources contraignantes (poids <= 3) ; au-delà, la preuve
+    est « faible » : elle informe, elle ne confirme pas (§29).
+    """
+    def confiance(poids: int) -> float:
+        # Plafond à 0.90 : même une source contraignante reste une preuve,
+        # jamais une certitude (§29).
+        return round(max(0.30, 0.90 - 0.15 * (max(1, min(6, poids)) - 1)), 2)
+
+    preuves = []
+    for n in resultat.get('nomenclatures') or []:
+        preuves.append({
+            'source': f"sources_tarifaires:{n.get('source')}",
+            'field': 'classement',
+            'value': f"{n.get('code')} {n.get('libelle') or ''}".strip(),
+            'confidence': confiance(int(n.get('poids_juridique') or 6)),
+            'role': 'support' if int(n.get('poids_juridique') or 6) <= 3 else 'faible',
+        })
+    for t in resultat.get('textes_normatifs') or []:
+        preuves.append({
+            'source': f"sources_tarifaires:{t.get('source')}",
+            'field': 'texte_normatif',
+            'value': (t.get('reference_officielle') or t.get('type') or '')[:200],
+            'confidence': confiance(int(t.get('poids_juridique') or 6)),
+            'role': 'support' if int(t.get('poids_juridique') or 6) <= 3 else 'faible',
+        })
+    for a in resultat.get('avis_classement') or []:
+        preuves.append({
+            'source': f"sources_tarifaires:{a.get('source')}",
+            'field': 'avis_classement',
+            'value': f"{a.get('numero')} {a.get('code_nomenclature') or ''}".strip(),
+            'confidence': confiance(int(a.get('poids_juridique') or 6)),
+            'role': 'support' if int(a.get('poids_juridique') or 6) <= 3 else 'faible',
+        })
+    return preuves

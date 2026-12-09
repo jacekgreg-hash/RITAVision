@@ -12,7 +12,13 @@ def unique(values):
     return result
 
 
-def fuse(vision, ocr_text, timings, verification=None):
+def fuse(vision, ocr_text, timings, verification=None, preuves_tarifaires=None):
+    """Fusionne les preuves en une identification unique.
+
+    `preuves_tarifaires` (V3.10, optionnel) : sortie de preuves_pour_fusion()
+    de sources_tarifaires — chaque preuve est pondérée par le poids juridique
+    de sa source (TARIC/EUR-Lex contraignants, EBTI avis, web indicatif).
+    """
     data = apply_evidence(normalize_model_output(vision), ocr_text)
     data['texte_visible'] = unique(data.get('texte_visible'))[:5]
     data['caracteristiques'] = unique(data.get('caracteristiques'))[:5]
@@ -53,6 +59,18 @@ def fuse(vision, ocr_text, timings, verification=None):
     for text in ocr_text[:15]:
         role = 'support' if any(similarity(text, data.get(f'{f}_candidate') or '') >= .82 for f in ('modele', 'reference')) else 'brut'
         evidence.append(Evidence(source='ocr', field='texte_visible', value=text, confidence=.65 if role == 'support' else .10, role=role))
+
+    # V3.10 : preuves tarifaires pondérées (sources_tarifaires) — texte
+    # normatif, nomenclature et avis de classement applicables à la date de
+    # l'opération. Poids juridique -> confiance ; jamais une confirmation (§29).
+    for preuve in (preuves_tarifaires or []):
+        evidence.append(Evidence(
+            source=str(preuve.get('source') or 'sources_tarifaires'),
+            field=str(preuve.get('field') or 'classement'),
+            value=str(preuve.get('value') or '')[:250],
+            confidence=float(preuve.get('confidence') or 0.0),
+            role=str(preuve.get('role') or 'faible'),
+        ))
 
     if verification:
         for item in verification:
