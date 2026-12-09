@@ -117,3 +117,32 @@ def test_moteur_nature_inconnue_sans_texte_reste_impossible():
     r = propose_classement({'objet': None}, '', [])
     assert r['statut'] == 'impossible'
     assert r['candidats'] == []
+
+
+def test_recherche_tasse_ceramique_visée_6912():
+    # Régression test mobile V3.9.4 : la légende « tasse en céramique de
+    # couleur principale blanche... » partait en 3207 (couleurs préparées)
+    # à cause du mot « couleur » ; la bonne position est 6912 (vaisselle).
+    from server.tariff.engine import propose_classement
+    r = propose_classement(
+        {'objet': None},
+        'Cette marchandise est une tasse en céramique de couleur principale blanche '
+        'avec une base et un rebord intérieur teintés en rose pâle, sans logo.',
+        [])
+    assert r['candidats']
+    assert r['candidats'][0]['code'].startswith('6912')
+    assert not r['candidats'][0]['code'].startswith('3207')
+
+
+def test_recherche_cuillere_inox_visée_8215():
+    # Régression test mobile V3.9.4 : « cuillère en acier inoxydable » partait
+    # en 7218 (lingots d'aciers inoxydables) ; la bonne position est 8215.
+    from server.tariff.engine import propose_classement
+    r = propose_classement(
+        {'objet': None},
+        'cuillère en métal, probablement en acier inoxydable, de forme ovale, '
+        'surface lisse, destinée à un usage culinaire',
+        [])
+    assert r['candidats']
+    assert r['candidats'][0]['code'].startswith('8215')
+    assert not r['candidats'][0]['code'].startswith('7218')

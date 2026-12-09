@@ -87,6 +87,11 @@ _MOTS_VIDES_LEGENDE = {
     # V3.9.2 : mots de légende qui matchent des positions TARIC sans rapport
     'nature', 'physique', 'chimiques', 'chimique', 'précisément', 'permettant',
     'identifier', 'marchandise', 'élément', 'aucun', 'sa', 'son',
+    # V3.9.4 : descripteurs visuels de légende (ne consomment pas le budget de
+    # 8 mots-clés ; « couleur » polluait la recherche par désignation)
+    'couleur', 'couleurs', 'teinte', 'aspect', 'finition', 'apparence', 'lisse',
+    'brillant', 'brillante', 'mat', 'pâle', 'pale', 'principale', 'principal',
+    'intérieur', 'interieur', 'extérieur', 'exterieur', 'surface',
 }
 
 
@@ -159,6 +164,11 @@ _OBJETS_VERS_CODES = {
     'ordinateur': ['8471'],
     'tablette': ['8471'],
     'casque audio': ['8518'],
+    # V3.9.4 : vaisselle et couverts (constaté en test mobile : une tasse en
+    # céramique partait en 3207, une cuillère inox en 7218)
+    'tasse': ['6912'],
+    'mug': ['6912'],
+    'cuillère': ['8215'],
 }
 
 

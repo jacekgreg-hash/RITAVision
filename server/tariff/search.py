@@ -46,6 +46,12 @@ STOPWORDS = {
     'peut', 'etre', 'sous', 'leur', 'leurs', 'dont', 'dont', 'et', 'est', 'que', 'qui', 'quo',
     # anglais (la légende/OCR peuvent être en anglais)
     'with', 'without', 'for', 'the', 'and', 'from', 'other', 'others', 'new', 'used', 'made',
+    # V3.9.4 : descripteurs visuels de la légende sans valeur douanière —
+    # « couleur » faisait classer une tasse en 3207 (couleurs préparées)
+    # au lieu de 6912 (vaisselle céramique).
+    'couleur', 'couleurs', 'teinte', 'teintes', 'aspect', 'finition', 'apparence',
+    'lisse', 'brillant', 'brillante', 'mat', 'mate', 'pale', 'principale', 'principales',
+    'interieur', 'interieure', 'exterieur', 'exterieure', 'surface',
 }
 
 # Synonymes explicites anglais/abréviations -> mot des désignations FR TARIC.
@@ -84,6 +90,14 @@ SYNONYMES = {
     'racket': ('raquettes',),
     'ballon': ('ballons',),
     'ball': ('ballons',),
+    # V3.9.4 : la CN ne connaît pas « tasse » mais « vaisselle » (6912) ; et
+    # « cuillère » (féminin) ne matche pas « Cuillers » (masculin) -> synonyme.
+    'tasse': ('vaisselle',),
+    'mug': ('vaisselle',),
+    'bol': ('vaisselle',),
+    'assiette': ('vaisselle',),
+    'cuillère': ('cuiller',),
+    'cuillere': ('cuiller',),
 }
 
 # Vocabulaire courant -> mots des NOTES EXPLICATIVES de la CN. Chaque entrée
@@ -142,6 +156,19 @@ def _vocabulaire(texte: str) -> list[str]:
         vus.add(n)
         mots.append(n)
     return mots
+
+
+def _formes(mot: str) -> list[str]:
+    """Mot normalisé + ses synonymes normalisés, dédupliqués (pour SYNONYMES).
+
+    V3.9.4 : les valeurs de SYNONYMES sont normalisées ici car l'index est
+    construit avec _normalise (« bicyclette » -> index « bicyclette »)."""
+    return list(dict.fromkeys((mot,) + tuple(_normalise(s) for s in SYNONYMES.get(mot, ()))))
+
+
+def _formes_notes(mot: str) -> list[str]:
+    """Idem pour SYNONYMES_NOTES (notes explicatives)."""
+    return list(dict.fromkeys((mot,) + tuple(_normalise(s) for s in SYNONYMES_NOTES.get(mot, ()))))
 
 
 @lru_cache(maxsize=1)
@@ -208,7 +235,7 @@ def _rechercher_notes(textes: list[str], codes_nomenclature: list[dict],
     nature = _vocabulaire(textes[0]) if textes else []
     formes_nature: list[str] = []
     for mot in nature:
-        formes_nature.extend(dict.fromkeys((mot,) + SYNONYMES_NOTES.get(mot, ())))
+        formes_nature.extend(_formes_notes(mot))
     if not formes_nature:
         return {'statut': 'aucun_resultat', 'candidats': []}
     secondaires = set()
@@ -322,8 +349,7 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
     if textes:
         nature = _vocabulaire(textes[0])
         if nature:
-            trouve = any(any(index.get(forme, ()) for forme in
-                             (mot,) + SYNONYMES.get(mot, ())) for mot in nature)
+            trouve = any(any(index.get(forme, ()) for forme in _formes(mot)) for mot in nature)
             if not trouve:
                 carte = {c['code10']: c for c in codes}
                 resultat_notes = _rechercher_notes(textes, codes, carte, limite)
@@ -343,7 +369,11 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
         for mot in _vocabulaire(texte):
             # Le mot et ses synonymes dédoublonnés (ex. « vélo » -> bicyclette).
-            formes = list(dict.fromkeys((mot,) + SYNONYMES.get(mot, ())))
+            # V3.9.4 : une matière (acier, céramique...) pèse moins qu'un nom
+            # d'objet — « cuillère en acier inoxydable » doit viser 8215,
+            # pas 7218 (lingots d'aciers inoxydables).
+            poids_mot = poids * (0.35 if mot in MATIERES else 1.0)
+            formes = _formes(mot)
             for forme in formes:
                 for i in index.get(forme, ()):  # O(1) par forme
                     if rang == 0 and i in index_position.get(forme, set()):
@@ -359,15 +389,15 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
                             continue
                         if forme in pos_mots[:6]:
                             s = position_only.setdefault(i, {'score': 0.0, 'raisons': set()})
-                            s['score'] += poids * (1 + BONUS_POSITION)
+                            s['score'] += poids_mot * (1 + BONUS_POSITION)
                             s['raisons'].add(f'position tarifaire contenant « {mot} »')
                         continue
                     if rang == 0:
                         continue  # nature: ignorer les matchs hors position si on a des matchs position
                     s = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
-                    s['score'] += poids
+                    s['score'] += poids_mot
                     if i in index_position.get(forme, set()):
-                        s['score'] += poids * BONUS_POSITION
+                        s['score'] += poids_mot * BONUS_POSITION
                         s['raisons'].add(f'position tarifaire contenant « {mot} »')
                     else:
                         s['raisons'].add(f'désignation contenant « {mot} »')
