@@ -247,6 +247,13 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
             brand, source = fb, 'ocr_flou'
     fast['marque'] = brand
     fast['marque_source'] = source
+    # V3.9.9 (#7) : abstention calibrée — une marque issue d'un OCR bruité
+    # (fuzzy) n'a jamais le poids d'une marque lue exactement ou énoncée.
+    fast['marque_confiance'] = (
+        0.75 if source == 'legende' else
+        0.70 if source == 'ocr' else
+        0.40 if source == 'ocr_flou' else 0.0
+    )
 
     # Modèle/identifiant énoncé explicitement dans la légende (guillemets,
     # « modèle X », « nommé X »). Posé dans `modele` : apply_evidence le traite
@@ -290,7 +297,9 @@ def enrich_vision(fast: dict[str, Any], ocr_text: list[str]) -> dict[str, Any]:
     fast['texte_visible'] = list(ocr_text or [])[:5]
 
     if fast['objet']:
-        fast['identification_confiance'] = CONF_OBJET_ET_MARQUE if (brand and source == 'legende') else CONF_OBJET_SEUL
+        # V3.9.9 (#7) : une marque OCR floue ne suffit pas à relever la confiance
+        fast['identification_confiance'] = (
+            CONF_OBJET_ET_MARQUE if (brand and source in ('legende', 'ocr')) else CONF_OBJET_SEUL)
     else:
         fast['identification_confiance'] = 0.0
     return fast

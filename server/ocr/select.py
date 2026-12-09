@@ -115,7 +115,48 @@ def ocr_detailed(path: Path) -> dict[str, Any]:
         result['meta'] = {}
     result['meta']['ocr_engine_used'] = engine_used
     result['meta']['ocr_fallback_warning'] = fallback_warning
-    
+
+    # --- V3.9.9 (#3) : seconde passe sur image agrandie (texte petit) ---
+    # Opt-in (RITA_OCR_UPSCALE=1) : coût ~1 passe OCR supplémentaire. Fusionne
+    # les lectures sans doublon ; ne remplace jamais une lecture par une autre.
+    if os.getenv('RITA_OCR_UPSCALE', '0').lower() in ('1', 'true', 'yes') and result.get('text'):
+        try:
+            from server.ocr.consensus import fusionner_lectures, preparer_image_agrandie
+            agrandie = preparer_image_agrandie(path)
+            if agrandie is not None:
+                try:
+                    moteur = (_get_mistral() if engine_used.startswith('mistral') and 'fallback' not in engine_used
+                              else _get_paddle() if 'paddle' in engine_used else None)
+                    if moteur is not None:
+                        seconde = moteur.ocr_detailed(agrandie)
+                        if not seconde.get('error'):
+                            result['text'] = fusionner_lectures(result.get('text') or [], seconde.get('text') or [])
+                            result['meta']['ocr_upscale'] = True
+                finally:
+                    try:
+                        agrandie.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+        except Exception:
+            logger.debug('seconde passe OCR agrandie indisponible', exc_info=True)
+
+    # --- V3.9.9 (#5) : consensus entre moteurs OCR ---
+    # Opt-in (RITA_OCR_CONSENSUS=1) : lance le SECOND moteur et vote ligne par
+    # ligne. Corrobore les lectures communes, marque les lectures isolées.
+    if os.getenv('RITA_OCR_CONSENSUS', '0').lower() in ('1', 'true', 'yes'):
+        try:
+            from server.ocr.consensus import consensus_ocr
+            second = _get_paddle() if engine_used.startswith('mistral') else _get_mistral()
+            if second is not None:
+                resultat_second = second.ocr_detailed(path)
+                if not resultat_second.get('error') and resultat_second.get('text'):
+                    resultat_second.setdefault('meta', {})['ocr_engine_used'] = (
+                        'paddle' if second is _get_paddle() else 'mistral')
+                    result = consensus_ocr([result, resultat_second])
+                    result['meta']['ocr_fallback_warning'] = fallback_warning
+        except Exception:
+            logger.debug('consensus OCR indisponible', exc_info=True)
+
     return result
 
 def ocr(path: Path) -> list[str]:

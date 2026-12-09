@@ -178,7 +178,8 @@ def test_build_queries_with_and_without_brand():
     from server.candidates.web_search import build_queries
     fast = {'marque': 'Nike', 'objet': 'chaussure de sport', 'caracteristiques': ['argenté', 'noir']}
     q = build_queries(fast, ['P-6000'])
-    assert q[0] == 'Nike chaussure de sport argenté noir' and 'Nike P-6000' in q
+    # V3.9.9 (#6) : la référence précise (corroborée par l'OCR) passe en premier
+    assert q[0] == 'Nike P-6000' and 'Nike chaussure de sport argenté noir' in q
     # Régression V2.13.6 : sans marque, aucune requête n'était émise.
     q2 = build_queries({**fast, 'marque': None}, ['P-6000'])
     assert q2 and 'chaussure de sport P-6000' in q2
@@ -215,3 +216,24 @@ def test_ocr_corroborates_web_model_codes():
     assert ocr_corroborates('Nokia 2660 Flip', toks) is False
     assert ocr_corroborates('Nike P-1000', _digit_tokens(['P. 1111'])) is False
     assert ocr_corroborates('Seiko 5 Sports', set()) is False  # sans OCR : jamais
+
+
+def test_consensus_ocr_corrobore_et_isole():
+    # #5 : ligne lue par 2 moteurs = corroborée ; lue par 1 seul = isolée
+    from server.ocr.consensus import consensus_ocr
+    a = {'text': ['NIKE', 'P-6000', 'taille 42'], 'scores': [], 'meta': {'ocr_engine_used': 'mistral'}}
+    b = {'text': ['nike', 'P. 6000', 'sur la languette'], 'scores': [], 'meta': {'ocr_engine_used': 'paddle'}}
+    r = consensus_ocr([a, b])
+    assert r['meta']['consensus']['corroborees'] == 2  # NIKE + P-6000 (normalisés)
+    assert r['meta']['consensus']['isolees'] == 2
+    assert r['text'][0] == 'NIKE'  # ordre du premier moteur
+    # une seule lecture -> aucun consensus possible
+    seul = consensus_ocr([a])
+    assert seul['meta']['consensus']['corroborees'] == 0
+
+
+def test_fusion_lectures_sans_doublon():
+    # #3 : la seconde passe (image agrandie) ajoute des lignes sans doublon
+    from server.ocr.consensus import fusionner_lectures
+    assert fusionner_lectures(['NIKE', 'taille 42'], ['nike', 'P-6000', 'taille 42']) == ['NIKE', 'taille 42', 'P-6000']
+    assert fusionner_lectures(['A'], []) == ['A']

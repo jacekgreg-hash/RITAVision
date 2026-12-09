@@ -30,6 +30,10 @@ def fuse(vision, ocr_text, timings, verification=None):
 
     if data.get('marque'):
         conf = .70 if _corrobore(data['marque']) else min(float(data.get('identification_confiance', 0)), .30)
+        # V3.9.9 (#7) : marque issue d'un OCR flou -> jamais un support fort,
+        # même corroborée (le fuzzy peut inventer une marque plausible).
+        if data.get('marque_source') == 'ocr_flou':
+            conf = min(conf, .40)
         evidence.append(Evidence(source='vision', field='marque', value=data['marque'],
                                  confidence=conf, role='support' if conf >= .70 else 'faible'))
     if data.get('objet'):

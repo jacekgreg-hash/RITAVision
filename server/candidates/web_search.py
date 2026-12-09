@@ -113,6 +113,24 @@ def build_queries(vision: dict, ocr_text: list[str]) -> list[str]:
     obj=str(vision.get("objet") or "").strip()
     chars=[str(x).strip() for x in (vision.get("caracteristiques") or []) if str(x).strip()]
     queries=[]
+    # V3.9.9 (#6) : références extraites de l'OCR par regex (modele_candidate
+    # d'enrich_vision + extract_product_models) — les requêtes les plus
+    # précises, prioritaires sur les combinaisons génériques.
+    refs=[]
+    mc=str(vision.get("modele_candidate") or vision.get("modele") or "").strip()
+    # Le modele_candidate n'est retenu que s'il est CORROBORÉ par l'OCR :
+    # un identifiant proposé par le LLM seul ne doit jamais orienter la
+    # recherche externe (régression V2.4).
+    if mc and any(mc.lower() in str(t).lower() for t in (ocr_text or [])):
+        refs.append(mc)
+    try:
+        refs.extend(extract_product_models(" | ".join(ocr_text or []), brand))
+    except Exception:
+        pass
+    for ref in dict.fromkeys(r for r in refs if r):
+        base = brand or obj
+        if base:
+            queries.append(f"{base} {ref}")
     if brand and obj:
         queries.append(" ".join([brand,obj,*chars[:2]]))
     if brand and ocr_text:
