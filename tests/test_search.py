@@ -166,3 +166,23 @@ def test_audit_marchandises_nom_tete_et_gate_chapitre():
         assert r['candidats'], caption
         top = r['candidats'][0]['code'].replace(' ', '')
         assert top.startswith(attendu), f'{caption!r} -> {top} au lieu de {attendu}'
+
+
+def test_banc_ambiguites_semantiques_phase3():
+    # Banc ambiguïtés (phase 3, embeddings) : cas résolus et verrouillés.
+    # Les cas encore KO (bouteille plastique, souris, poêle, montre connectée...)
+    # restent des « candidats à départager » avec question §31.3 — jamais une
+    # fausse confirmation.
+    from server.tariff.engine import propose_classement
+    cas = [
+        ('bouteille en verre vert pour vin, avec bouchon liège', '7010'),
+        ('lunettes de soleil avec verres teintés noires', '9003'),
+        ('ampoule LED vissable culot E27 pour lampe de salon', '8539'),
+    ]
+    for caption, attendu in cas:
+        r = propose_classement({'objet': None}, caption, [])
+        assert r['candidats'], caption
+        assert r['candidats'][0]['code'].replace(' ', '').startswith(attendu), caption
+    # Cas ambigu : le moteur ne tranche pas seul -> question posée, statut faible
+    r = propose_classement({'objet': None}, 'bouteille en plastique transparent avec bouchon vissable', [])
+    assert r['statut'] in ('candidats_a_departager', 'impossible')

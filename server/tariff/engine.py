@@ -285,7 +285,8 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
             caption_txt = caption
         else:
             nature_txt = _mots_cles_legende(caption)
-            caption_txt = _mots_cles_legende(caption)  # légende nettoyée, pas la brute
+            caption_txt = caption  # légende BRUTE : l'embedding sémantique (V3.9.6)
+            # préfère la phrase complète ; les descripteurs sont filtrés par stopwords
         texts = [nature_txt,
                  str(produit.get('caracteristiques') or []),
                  str(produit.get('matiere_composition') or ''),

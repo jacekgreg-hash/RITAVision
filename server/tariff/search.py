@@ -392,10 +392,11 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
     head_ok = False
     if nature_mots:
         head_formes = _formes(nature_mots[0])
-        head_pos = any(index_position.get(f) for f in head_formes)
-        head_any = any(index.get(f) for f in head_formes)
-        autres_pos = any(index_position.get(f) for m in nature_mots[1:] for f in _formes(m))
-        head_ok = head_any and (head_pos or not autres_pos)
+        # Restriction au nom-tête UNIQUEMENT s'il a un match de POSITION
+        # (signal fort). Sinon (ex. « perceuse » absent des têtes de position),
+        # on garde tous les mots du rang 0 (« électrique » départage 8467).
+        head_ok = any(index_position.get(f) for f in head_formes)
+    rang0_desig: dict[int, dict] = {}  # matchs de désignation du rang 0 (en attente)
     for rang, texte in enumerate(textes):
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
         mots = _vocabulaire(texte)
@@ -411,6 +412,13 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
             for forme in formes:
                 for i in index.get(forme, ()):  # O(1) par forme
                     if rang == 0 and i in index_position.get(forme, set()):
+                        # V3.9.6 : si le nom-tête a un synonyme avec match de
+                        # position, le synonyme prime sur le mot brut (« tasse »
+                        # -> « vaisselle » 6912, pas une position accessoire 8422
+                        # contenant « tasse »).
+                        if (forme == mot and mot in SYNONYMES
+                                and any(index_position.get(_normalise(s)) for s in SYNONYMES[mot])):
+                            continue
                         # V3.9.3 : le mot doit être dans les 3 premiers mots de la
                         # position HS4 (le nom principal du produit), pas dans une
                         # mention accessoire type "étuis à lunettes" (4202).
@@ -421,26 +429,52 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
                         if (forme in ('sac', 'sacs', 'malles', 'valises', 'cartables')
                                 and pos_mots and (pos_mots[0] in ('boite', 'coffret', 'pochette', 'cornet', 'enveloppe', 'sachet') or 'emballage' in pos_mots[:6])):
                             continue
-                        if forme in pos_mots[:6]:
+                        # V3.9.6 : un synonyme doit être en tête de position (2
+                        # premiers mots) — « vaisselle » ne doit pas matcher
+                        # « machines à laver la vaisselle » (8422).
+                        limite = 2 if forme != mot else 6
+                        if forme in pos_mots[:limite]:
                             s = position_only.setdefault(i, {'score': 0.0, 'raisons': set()})
                             s['score'] += poids_mot * (1 + BONUS_POSITION)
                             s['raisons'].add(f'position tarifaire contenant « {mot} »')
                         continue
                     if rang == 0:
-                        continue  # nature: ignorer les matchs hors position si on a des matchs position
+                        # Rang 0 hors position : on met de côté — si un match de
+                        # position du nom-tête existe, il prime (ex. « lunettes »
+                        # ne doit pas classer en 4202 « étuis à lunettes »).
+                        s = rang0_desig.setdefault(i, {'score': 0.0, 'raisons': set()})
+                        s['score'] += poids_mot
+                        s['raisons'].add(f'désignation contenant « {mot} »')
+                        continue
                     s = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
                     s['score'] += poids_mot
-                    if i in index_position.get(forme, set()):
+                    # V3.9.6 : le bonus de position ne s'applique qu'au rang 0
+                    # (la nature) — un mot accessoire (« mandrin », « bouchon »)
+                    # ne doit pas cumuler le bonus position.
+                    if rang == 0 and i in index_position.get(forme, set()):
                         s['score'] += poids_mot * BONUS_POSITION
                         s['raisons'].add(f'position tarifaire contenant « {mot} »')
                     else:
                         s['raisons'].add(f'désignation contenant « {mot} »')
-    # Fusion : les matchs position de la nature priment sur tout le reste
-    if position_only:
-        for i, s in position_only.items():
-            t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
-            t['score'] += s['score']
-            t['raisons'].update(s['raisons'])
+    # Fusion : matchs position (poids x(1+BONUS)) + matchs de désignation du
+    # rang 0 — le score de position domine largement (32 vs 8), pas besoin de
+    # jeter les matchs de désignation (« perceuse » en désignation de 8467).
+    for i, s in position_only.items():
+        t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
+        t['score'] += s['score']
+        t['raisons'].update(s['raisons'])
+    for i, s in rang0_desig.items():
+        t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
+        t['score'] += s['score']
+        t['raisons'].update(s['raisons'])
+    # V3.9.6 : rerank sémantique local (embeddings des positions HS4) sur les
+    # meilleurs candidats lexicaux — hybride pour les ambiguïtés que les
+    # mots-clés seuls ne tranchent pas. Optionnel : jamais bloquant.
+    try:
+        from server.tariff.semantic import rerank_semantique
+        scores = rerank_semantique(textes, codes, scores)
+    except Exception:
+        pass
     if not scores:
         return {'statut': 'aucun_resultat', 'candidats': []}
 
