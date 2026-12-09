@@ -14,10 +14,9 @@ from server.tariff.fiscal import question_origine, taux_estime
 from server.vision.enrich import enrich_vision
 from server.vision.select import analyze
 
-# MODEL est maintenant déterminé dynamiquement selon le moteur utilisé
-# Pour la rétrocompatibilité avec d'autres parties du code, on garde une valeur par défaut
-import os
-MODEL = os.getenv('VISION_ENGINE', 'mistral')  # Default engine, not actual model
+# Nom du MOTEUR de vision utilisé (pas le nom du modèle) — rétrocompat.
+MOTEUR_VISION = os.getenv('VISION_ENGINE', 'mistral')
+MODEL = MOTEUR_VISION
 
 router=APIRouter()
 APP_VERSION='3.9.1'

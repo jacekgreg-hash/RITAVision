@@ -106,7 +106,9 @@ def rerank_semantique(textes: list[str], codes: list[dict], scores: dict,
         if idx is None:
             return scores
         positions, mat = idx
-        pos_row = {p: r for r, p in enumerate(positions)}
+        if 'pos_row' not in _state:
+            _state['pos_row'] = {p: r for r, p in enumerate(positions)}
+        pos_row = _state['pos_row']
         q = _load_model().encode([query], normalize_embeddings=True)[0]
         # top lexical
         top = sorted(scores.items(), key=lambda kv: -kv[1]['score'])[:top_m]

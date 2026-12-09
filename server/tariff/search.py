@@ -22,6 +22,8 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from .lexique import descripteurs_normalises
+
 NOMENCLATURE_PATH = Path(__file__).resolve().parents[2] / 'data' / 'tariff' / 'nomenclature_fr.json'
 NOTES_PATH = Path(__file__).resolve().parents[2] / 'data' / 'tariff' / 'notes_cn_fr.json'
 
@@ -46,21 +48,9 @@ STOPWORDS = {
     'peut', 'etre', 'sous', 'leur', 'leurs', 'dont', 'dont', 'et', 'est', 'que', 'qui', 'quo',
     # anglais (la légende/OCR peuvent être en anglais)
     'with', 'without', 'for', 'the', 'and', 'from', 'other', 'others', 'new', 'used', 'made',
-    # V3.9.4 : descripteurs visuels de la légende sans valeur douanière —
-    # « couleur » faisait classer une tasse en 3207 (couleurs préparées)
-    # au lieu de 6912 (vaisselle céramique).
-    'couleur', 'couleurs', 'teinte', 'teintes', 'aspect', 'finition', 'apparence',
-    'lisse', 'brillant', 'brillante', 'mat', 'mate', 'pale', 'principale', 'principales',
-    'interieur', 'interieure', 'exterieur', 'exterieure', 'surface',
-    # V3.9.5 (audit marchandises) : mesures, formes et contenants génériques
-    # qui matchaient des positions HS4 (taille->2515, poids->6002, matière->9601,
-    # modèle->8480, largeur->6002, emballage->3105, contenant->8481, support->5904...)
-    'taille', 'poids', 'matiere', 'modele', 'nuance', 'dimension', 'hauteur',
-    'largeur', 'longueur', 'epaisseur', 'diametre', 'materiau', 'materiel',
-    'presentation', 'emballage', 'contenant', 'support', 'cadre', 'couverture',
-    'reliure', 'ronde', 'cylindrique', 'rectangulaire', 'ovale', 'carre', 'carree',
-    'plat', 'plate', 'petit', 'petite', 'grand', 'grande',
-}
+    # V3.9.8 : descripteurs de légende — SOURCE UNIQUE dans lexique.py
+    # (« couleur » faisait classer une tasse en 3207 au lieu de 6912)
+} | descripteurs_normalises()
 
 # Synonymes explicites anglais/abréviations -> mot des désignations FR TARIC.
 # Liste volontairement courte : chaque entrée est une décision, pas du bruit.
@@ -115,7 +105,6 @@ SYNONYMES = {
     'jean': ('pantalon',),
     'chargeur': ('transformateur',),
     'montre': ('montre-bracelet', 'horlogerie'),
-    'brosse': ('brosse',),
 }
 
 # Vocabulaire courant -> mots des NOTES EXPLICATIVES de la CN. Chaque entrée
@@ -352,167 +341,151 @@ def _index() -> tuple[list[dict], dict[str, list[int]], dict[str, set[int]]]:
     return codes, index, index_position
 
 
-def rechercher(textes: list[str], limite: int = 5) -> dict:
-    """Cherche les positions tarifaires dont la désignation correspond aux textes.
+def _garde_nature(textes, codes, index, limite) -> dict | None:
+    """Étape 1 — Garde §11 (ne pas inventer) : si la nature (premier texte) est
+    connue mais absente de la nomenclature — ex. « bouilloire », mot que la CN
+    n'utilise pas — on tente les NOTES EXPLICATIVES (textes officiels
+    d'interprétation) avant de refuser. Retourne un résultat complet ou None
+    (on continue le pipeline)."""
+    if not textes:
+        return None
+    nature = _vocabulaire(textes[0])
+    if not nature:
+        return None
+    trouve = any(any(index.get(forme, ()) for forme in _formes(mot)) for mot in nature)
+    if trouve:
+        return None
+    carte = {c['code10']: c for c in codes}
+    resultat_notes = _rechercher_notes(textes, codes, carte, limite)
+    if resultat_notes['candidats']:
+        return resultat_notes
+    return {'statut': 'aucun_resultat', 'candidats': [],
+            'raison': "nature non trouvée dans la nomenclature officielle ; les autres "
+                      'mots (matière, couleur, marque) ne suffisent pas à proposer une '
+                      'position tarifaire'}
 
-    Pondération : les premiers textes (nature, caractéristiques) comptent plus
-    que la légende/OCR (preuves faibles). Retourne des candidats au statut
-    « propose », jamais une confirmation (§29).
+
+def _analyser_nom_tete(nature_mots, codes, index, index_position):
+    """Étape 2 — Le nom-tête (premier mot de la nature) et ses signaux.
+
+    Retourne (head_ok, head_pos, head_pos_multi) :
+    - head_ok        : le rang 0 se restreint au nom-tête (seulement s'il a un
+                        match de POSITION — signal fort ; sinon on garde tous les
+                        mots du rang 0, ex. « électrique » départage 8467 pour
+                        « perceuse ») ;
+    - head_pos       : le nom-tête a un match de position (les matières pèsent 0.35) ;
+    - head_pos_multi : il matche des positions dans PLUSIEURS chapitres
+                        (bouteille : 7010 verre ET 3923 plastique) — la matière
+                        redevient alors le discriminant (x1.2).
     """
-    codes, index, index_position = _index()
-    # Garde (§11 : ne pas inventer) : si la nature (premier texte) est connue
-    # mais absente de la nomenclature — ex. « bouilloire », mot que la CN
-    # n'utilise pas — on tente les NOTES EXPLICATIVES (textes officiels
-    # d'interprétation, qui utilisent le vocabulaire courant) avant de refuser.
-    if textes:
-        nature = _vocabulaire(textes[0])
-        if nature:
-            trouve = any(any(index.get(forme, ()) for forme in _formes(mot)) for mot in nature)
-            if not trouve:
-                carte = {c['code10']: c for c in codes}
-                resultat_notes = _rechercher_notes(textes, codes, carte, limite)
-                if resultat_notes['candidats']:
-                    return resultat_notes
-                return {'statut': 'aucun_resultat', 'candidats': [],
-                        'raison': "nature non trouvée dans la nomenclature officielle ; les autres "
-                                  'mots (matière, couleur, marque) ne suffisent pas à proposer une '
-                                  'position tarifaire'}
-    poids_texte = (8.0, 2.0, 1.0, 1.0, 1.0)  # V3.9.3 : nature détectée très dominante (8.0)
+    if not nature_mots:
+        return False, False, False
+    head_formes = _formes(nature_mots[0])
+    head_pos = any(index_position.get(f) for f in head_formes)
+    chapitres = {codes[i]['code10'][:2] for f in head_formes for i in index_position.get(f, ())}
+    return head_pos, head_pos, len(chapitres) > 1
+
+
+def _scorer_lexical(textes, codes, index, index_position, nature_mots, head_ok, head_pos, head_pos_multi):
+    """Étape 3 — Scores lexicaux.
+
+    Règles :
+    - rang 0 = nature (poids 8.0), rangs suivants = preuves faibles (2.0, 1.0...) ;
+    - matchs de POSITION du rang 0 : scores mis de côté (position_only) puis
+      fusionnés — un match de position domine largement un match de désignation
+      (32 vs 8) mais on ne jette plus les matchs de désignation du rang 0
+      (« perceuse » en désignation de 8467) ;
+    - synonyme du nom-tête prioritaire sur le mot brut, et en tête de position
+      (2 premiers mots) : « tasse » -> « vaisselle » 6912, pas 8422
+      « machines à laver la vaisselle » ;
+    - matières (acier, céramique...) : 0.35 si le nom-tête a un match de
+      position univoque, sinon 1.2 (la matière départage, V3.9.7) ;
+    - le bonus de position ne s'applique QU'AU RANG 0 (un mot accessoire
+      « mandrin », « bouchon » ne doit pas cumuler le bonus).
+    """
+    poids_texte = (8.0, 2.0, 1.0, 1.0, 1.0)
     scores: dict[int, dict] = {}
-    # V3.9.3 : pour la nature (rang 0), on collecte d'abord les matchs dans la
-    # position HS4 uniquement. Si on en trouve, les matchs accessoires (désignation
-    # seule) sont ignorés — sinon "lunettes" classerait en 4202 (étuis à lunettes).
     position_only: dict[int, dict] = {}
-    # V3.9.5 : NOM-TÊTE — si le premier mot de la nature (l'objet nommé) a un
-    # match de POSITION dans la nomenclature (signal fort : l'objet est nommé
-    # en tête de position HS4), le rang 0 ne porte QUE sur lui. Si le nom-tête
-    # n'a que des matchs de désignation (ex. « perceuse » n'est pas en tête de
-    # la position 8467 « Outils à main... »), on garde tous les mots du rang 0.
-    nature_mots = _vocabulaire(textes[0]) if textes else []
-    head_ok = False
-    head_pos = False
-    if nature_mots:
-        head_formes = _formes(nature_mots[0])
-        # Restriction au nom-tête UNIQUEMENT s'il a un match de POSITION
-        # (signal fort). Sinon (ex. « perceuse » absent des têtes de position),
-        # on garde tous les mots du rang 0 (« électrique » départage 8467).
-        head_pos = any(index_position.get(f) for f in head_formes)
-        head_ok = head_pos
-        # V3.9.7 : si le nom-tête matche des positions dans PLUSIEURS chapitres
-        # (bouteille : 7010 verre ET 3923 plastique), la matière doit départager.
-        head_pos_chapitres = {codes[i]['code10'][:2] for f in head_formes for i in index_position.get(f, ())}
-        head_pos_multi = len(head_pos_chapitres) > 1
-    rang0_desig: dict[int, dict] = {}  # matchs de désignation du rang 0 (en attente)
+    rang0_desig: dict[int, dict] = {}
     for rang, texte in enumerate(textes):
         poids = poids_texte[min(rang, len(poids_texte) - 1)]
         mots = _vocabulaire(texte)
         if rang == 0 and head_ok:
             mots = [nature_mots[0]]
         for mot in mots:
-            # Le mot et ses synonymes dédoublonnés (ex. « vélo » -> bicyclette).
-            # V3.9.4 : une matière (acier, céramique...) pèse moins qu'un nom
-            # d'objet — « cuillère en acier inoxydable » doit viser 8215,
-            # pas 7218 (lingots d'aciers inoxydables).
-            # V3.9.7 : MAIS si le nom-tête n'a aucun match de position, la
-            # matière/usage devient le discriminant (bouteille plastique 3923
-            # vs verre 7010 se joue sur la matière).
             if mot in MATIERES:
                 poids_mot = poids * (0.35 if (head_pos and not head_pos_multi) else 1.2)
             else:
                 poids_mot = poids
-            formes = _formes(mot)
-            for forme in formes:
+            for forme in _formes(mot):
                 for i in index.get(forme, ()):  # O(1) par forme
                     if rang == 0 and i in index_position.get(forme, set()):
-                        # V3.9.6 : si le nom-tête a un synonyme avec match de
-                        # position, le synonyme prime sur le mot brut (« tasse »
-                        # -> « vaisselle » 6912, pas une position accessoire 8422
-                        # contenant « tasse »).
+                        # synonyme prioritaire sur le mot brut en position
+                        # (« tasse » -> « vaisselle » 6912, pas une position
+                        # accessoire contenant « tasse »)
                         if (forme == mot and mot in SYNONYMES
                                 and any(index_position.get(_normalise(s)) for s in SYNONYMES[mot])):
                             continue
-                        # V3.9.3 : le mot doit être dans les 3 premiers mots de la
-                        # position HS4 (le nom principal du produit), pas dans une
-                        # mention accessoire type "étuis à lunettes" (4202).
                         pos_mots = _vocabulaire(codes[i].get('position') or '')
-                        # Un article de maroquinerie (« sac ») ne matche PAS une
-                        # position d'emballage générique (« Boîtes, sacs, pochettes
-                        # en papier » = 4819) : le nom principal y est « boîtes ».
+                        # un « sac » ne matche pas une position d'emballage
+                        # générique (« Boîtes, sacs, pochettes » = 4819)
                         if (forme in ('sac', 'sacs', 'malles', 'valises', 'cartables')
                                 and pos_mots and (pos_mots[0] in ('boite', 'coffret', 'pochette', 'cornet', 'enveloppe', 'sachet') or 'emballage' in pos_mots[:6])):
                             continue
-                        # V3.9.6 : un synonyme doit être en tête de position (2
-                        # premiers mots) — « vaisselle » ne doit pas matcher
-                        # « machines à laver la vaisselle » (8422).
-                        limite = 2 if forme != mot else 6
-                        if forme in pos_mots[:limite]:
+                        limite_pos = 2 if forme != mot else 6
+                        if forme in pos_mots[:limite_pos]:
                             s = position_only.setdefault(i, {'score': 0.0, 'raisons': set()})
                             s['score'] += poids_mot * (1 + BONUS_POSITION)
                             s['raisons'].add(f'position tarifaire contenant « {mot} »')
                         continue
                     if rang == 0:
-                        # Rang 0 hors position : on met de côté — si un match de
-                        # position du nom-tête existe, il prime (ex. « lunettes »
-                        # ne doit pas classer en 4202 « étuis à lunettes »).
+                        # rang 0 hors position : mis de côté, fusionné ensuite
+                        # (le score de position 32 domine le 8)
                         s = rang0_desig.setdefault(i, {'score': 0.0, 'raisons': set()})
                         s['score'] += poids_mot
                         s['raisons'].add(f'désignation contenant « {mot} »')
                         continue
                     s = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
                     s['score'] += poids_mot
-                    # V3.9.6 : le bonus de position ne s'applique qu'au rang 0
-                    # (la nature) — un mot accessoire (« mandrin », « bouchon »)
-                    # ne doit pas cumuler le bonus position.
-                    if rang == 0 and i in index_position.get(forme, set()):
-                        s['score'] += poids_mot * BONUS_POSITION
-                        s['raisons'].add(f'position tarifaire contenant « {mot} »')
-                    else:
-                        s['raisons'].add(f'désignation contenant « {mot} »')
-    # Fusion : matchs position (poids x(1+BONUS)) + matchs de désignation du
-    # rang 0 — le score de position domine largement (32 vs 8), pas besoin de
-    # jeter les matchs de désignation (« perceuse » en désignation de 8467).
-    for i, s in position_only.items():
-        t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
-        t['score'] += s['score']
-        t['raisons'].update(s['raisons'])
-    for i, s in rang0_desig.items():
-        t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
-        t['score'] += s['score']
-        t['raisons'].update(s['raisons'])
-    # V3.9.6 : rerank sémantique local (embeddings des positions HS4) sur les
-    # meilleurs candidats lexicaux — hybride pour les ambiguïtés que les
-    # mots-clés seuls ne tranchent pas. Optionnel : jamais bloquant.
-    try:
-        from server.tariff.semantic import rerank_semantique
-        scores = rerank_semantique(textes, codes, scores)
-    except Exception:
-        pass
-    if not scores:
-        return {'statut': 'aucun_resultat', 'candidats': []}
+                    s['raisons'].add(f'désignation contenant « {mot} »')
+    # Fusion : position_only (x(1+BONUS)) + désignations du rang 0.
+    for source in (position_only, rang0_desig):
+        for i, s in source.items():
+            t = scores.setdefault(i, {'score': 0.0, 'raisons': set()})
+            t['score'] += s['score']
+            t['raisons'].update(s['raisons'])
+    return scores, position_only
 
-    # Les codes CN8 (terminés par 00) sont des points d'entrée plus pertinents
-    # que leurs subdivisions TARIC10 — léger bonus pour garder le code le plus
-    # général en tête.
-    def bonus(c: dict) -> float:
-        return 0.5 if c['code10'].endswith('00') else 0.0
 
+def _bonus_cn8(c: dict) -> float:
+    """Les codes CN8 (terminés par 00) sont des points d'entrée plus généraux."""
+    return 0.5 if c['code10'].endswith('00') else 0.0
+
+
+def _trier_et_gater(scores, position_only, codes, head_ok):
+    """Étape 4 — Tri par score + GATE CHAPITRE.
+
+    Si le nom-tête matche en position dans UN SEUL chapitre HS, on ne garde que
+    ce chapitre (cuillère -> 8215 ch. 82, pas 7218 ch. 72). Si plusieurs
+    chapitres matchent (bouteille : 7010 ET 3923), PAS de gate : la matière
+    départage."""
     tries = sorted(scores.items(),
-                   key=lambda kv: (-(kv[1]['score'] + bonus(codes[kv[0]])), codes[kv[0]]['code10']))
-    # V3.9.5 : GATE CHAPITRE — si le nom-tête matche en position dans UN SEUL
-    # chapitre HS, on ne garde que ce chapitre. Tue la classe d'erreurs
-    # « la matière gagne » : cuillère -> 8215 (ch. 82), pas 7218 (ch. 72).
-    # Si plusieurs chapitres matchent en position (bouteille : 7010 verre ET
-    # 3923 plastique), PAS de gate : la matière doit départager.
+                   key=lambda kv: (-(kv[1]['score'] + _bonus_cn8(codes[kv[0]])), codes[kv[0]]['code10']))
     if tries and head_ok:
         chapitres_pos = {codes[i]['code10'][:2] for i in position_only}
         if len(chapitres_pos) == 1:
             chapitre = next(iter(chapitres_pos))
             tries = [kv for kv in tries if codes[kv[0]]['code10'][:2] == chapitre]
-    meilleur = tries[0][1]['score'] + bonus(codes[tries[0][0]])
+    return tries
+
+
+def _en_candidats(tries, codes, limite) -> dict:
+    """Étape 6 — Format de sortie : candidats « propose », jamais une confirmation (§29)."""
+    meilleur = tries[0][1]['score'] + _bonus_cn8(codes[tries[0][0]])
     candidats = []
     for i, s in tries[:limite]:
         c = codes[i]
-        relative = (s['score'] + bonus(c)) / meilleur if meilleur else 0.0
+        relative = (s['score'] + _bonus_cn8(c)) / meilleur if meilleur else 0.0
         candidats.append({
             'code': c['code'],
             'code10': c['code10'],
@@ -523,3 +496,36 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
             'statut': 'propose',
         })
     return {'statut': 'candidats', 'source': 'designation', 'candidats': candidats}
+
+
+def rechercher(textes: list[str], limite: int = 5) -> dict:
+    """Recherche par désignation — PIPELINE explicite :
+
+        1. garde nature (§11, notes explicatives en secours)
+        2. analyse du nom-tête (match position ? chapitres multiples ?)
+        3. scores lexicaux (nature dominante, matières conditionnelles)
+        4. tri + gate chapitre
+        5. rerank sémantique (embeddings, optionnel)
+        6. format candidats « propose » (§29)
+
+    Chaque étape est une fonction testable isolément.
+    """
+    codes, index, index_position = _index()
+    garde = _garde_nature(textes, codes, index, limite)
+    if garde is not None:
+        return garde
+    nature_mots = _vocabulaire(textes[0]) if textes else []
+    head_ok, head_pos, head_pos_multi = _analyser_nom_tete(nature_mots, codes, index, index_position)
+    scores, position_only = _scorer_lexical(
+        textes, codes, index, index_position, nature_mots, head_ok, head_pos, head_pos_multi)
+    if not scores:
+        return {'statut': 'aucun_resultat', 'candidats': []}
+    # Étape 5 : rerank sémantique local — optionnel, jamais bloquant.
+    try:
+        from server.tariff.semantic import rerank_semantique
+        scores = rerank_semantique(textes, codes, scores)
+    except Exception:
+        import logging
+        logging.getLogger('rita').debug('rerank sémantique indisponible', exc_info=True)
+    tries = _trier_et_gater(scores, position_only, codes, head_ok)
+    return _en_candidats(tries, codes, limite)

@@ -24,6 +24,7 @@ from pathlib import Path
 
 from server.tariff.search import rechercher
 from server.tariff.rti import conforter
+from server.tariff.lexique import DESCRIPTEURS
 
 _BASE_PATH = Path(__file__).resolve().parents[2] / 'data' / 'tariff' / 'tariff_base.json'
 
@@ -87,18 +88,8 @@ _MOTS_VIDES_LEGENDE = {
     # V3.9.2 : mots de légende qui matchent des positions TARIC sans rapport
     'nature', 'physique', 'chimiques', 'chimique', 'précisément', 'permettant',
     'identifier', 'marchandise', 'élément', 'aucun', 'sa', 'son',
-    # V3.9.4 : descripteurs visuels de légende (ne consomment pas le budget de
-    # 8 mots-clés ; « couleur » polluait la recherche par désignation)
-    'couleur', 'couleurs', 'teinte', 'aspect', 'finition', 'apparence', 'lisse',
-    'brillant', 'brillante', 'mat', 'pâle', 'pale', 'principale', 'principal',
-    'intérieur', 'interieur', 'extérieur', 'exterieur', 'surface',
-    # V3.9.5 : mesures, formes et contenants génériques (audit marchandises)
-    'taille', 'poids', 'matière', 'modèle', 'nuance', 'dimension', 'hauteur',
-    'largeur', 'longueur', 'épaisseur', 'diamètre', 'matériau', 'matériel',
-    'présentation', 'emballage', 'contenant', 'support', 'cadre', 'couverture',
-    'reliure', 'ronde', 'cylindrique', 'rectangulaire', 'ovale', 'carré',
-    'carrée', 'plat', 'plate', 'petit', 'petite', 'grand', 'grande',
-}
+    # V3.9.8 : descripteurs de légende — SOURCE UNIQUE dans lexique.py
+} | set(DESCRIPTEURS)
 
 
 def _mots_cles_legende(caption: str) -> str:
@@ -208,9 +199,6 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
     base = load_base()
     nature = str((produit or {}).get('objet') or '').strip().lower()
     family_key, family = _family_for(nature)
-    # V3.9.7 : chaînage identification -> classement. Si le candidat produit
-    # dominant porte un code TARIC (catalogue), il devient le candidat prioritaire.
-    # (Bloc exécuté après la construction de `result`, voir plus bas.)
     # Désambiguïsation contextuelle (légende + OCR), calculée AVANT la famille :
     # elle prime sur le mapping par famille quand elle s'applique.
     contexte = (str(caption or '') + ' ' + ' '.join(str(t) for t in (ocr_text or []))).lower()

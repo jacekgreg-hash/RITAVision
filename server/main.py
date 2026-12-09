@@ -36,6 +36,17 @@ async def lifespan(app: FastAPI):
             load_model()
         except Exception:
             logger.warning('Préchargement de Florence impossible : chargement à la première analyse.', exc_info=True)
+    # V3.9.8 : préchargement du modèle sémantique (embeddings positions HS4) —
+    # sinon la première analyse paie ~5-10 s de chargement. Sans le cache
+    # d'index (sem_positions.npz), il est construit ici si AUTOBUILD=1.
+    if os.getenv('RITA_PRELOAD', '1') != '0' and os.getenv('RITA_SEMANTIC', '1').lower() not in ('0', 'false', 'no'):
+        try:
+            from server.tariff.semantic import build_index, _load_index, _load_model
+            build_index()
+            if _load_index() is not None:
+                _load_model()
+        except Exception:
+            logger.warning('Préchargement sémantique impossible : chargement à la première analyse.', exc_info=True)
     yield
 
 
