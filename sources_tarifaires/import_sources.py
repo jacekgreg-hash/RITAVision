@@ -8,6 +8,7 @@ Usage :
     python -m sources_tarifaires.import_sources taric --fichier data/taric.json
     python -m sources_tarifaires.import_sources ebti --requete "chaussure de sport" --pays CN
     python -m sources_tarifaires.import_sources ebti --fichier data/ebti_cache.json
+    python -m sources_tarifaires.import_sources depuis-tarif --dossier data/tariff
 
 Formats JSON attendus (listes d'objets) :
 - nomenclature : [{code, libelle, niveau, code_parent?, date_debut_application?, date_fin_application?}]
@@ -15,6 +16,10 @@ Formats JSON attendus (listes d'objets) :
 - ebti         : [{type, numero, description_produit, code_nomenclature?, justification?,
                    date_emission?, date_expiration?, est_actif?}]
 Les dates sont des chaînes ISO 'YYYY-MM-DD'.
+
+`depuis-tarif` fait l'inverse : il convertit l'extraction TARIC locale
+(nomenclature FR, notes NENC, RTC/EBTI, mesures) sans aucun accès réseau —
+voir `sources_tarifaires/import_tarif_local.py`.
 """
 import argparse
 import json
@@ -23,7 +28,7 @@ from datetime import date
 
 import requests
 
-from . import config
+from . import config, import_tarif_local
 from .db import get_session, init_db
 from .models import AvisClassement, MesureTaric, Nomenclature, Source, SOURCES_DEFAUT
 from .validite import parse_date
@@ -184,6 +189,9 @@ def main(argv=None) -> int:
     p_ebti.add_argument('--requete', help='texte de recherche pour l\'API EBTI')
     p_ebti.add_argument('--pays', help='pays d\'émission (ex. CN)')
     p_ebti.add_argument('--fichier', help='fichier JSON cache EBTI (hors ligne)')
+    p_local = sub.add_parser('depuis-tarif', help="conversion de l'extraction TARIC locale (hors ligne)")
+    p_local.add_argument('--dossier', default='data/tariff',
+                         help='dossier de l\'extraction TARIC (défaut : data/tariff)')
     args = parser.parse_args(argv)
 
     init_db()
@@ -202,6 +210,11 @@ def main(argv=None) -> int:
                 print(import_ebti_api(session, args.requete, args.pays))
             else:
                 parser.error('ebti: --requete ou --fichier requis')
+        elif args.commande == 'depuis-tarif':
+            import_sources_defaut(session)
+            for etape, compteurs in import_tarif_local.importer_depuis_tarif(
+                    session, args.dossier).items():
+                print(f'{etape}: {compteurs}')
     finally:
         session.close()
     return 0

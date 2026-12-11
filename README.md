@@ -24,6 +24,29 @@ Les appels API nécessitent `MISTRAL_API_KEY=` dans `.env` (jamais commité).
 Vérifier les conditions de La Plateforme (rétention, réutilisation, localisation)
 avant d'y envoyer des photos de clients (§9.1 du cahier des charges général).
 
+## Sources tarifaires (V3.10 — preuves de classement)
+
+La couche `sources_tarifaires/` fournit des preuves de classement pondérées par
+leur poids juridique (TARIC/EUR-Lex = 1, EBTI = 3, web = 6) et les expose à la
+fusion de preuves via `/api/v1/sources-tarifaires/preuves` et le paramètre
+`date_operation` de `/api/v1/analysis`.
+
+Sa base (`data/sources_tarifaires.sqlite`, générée, ignorée par git) se remplit
+**hors ligne** depuis l'extraction TARIC déjà présente dans `data/tariff/` :
+
+```
+python -m sources_tarifaires.import_sources depuis-tarif
+```
+
+L'import est idempotent (~30 s, sans réseau) et couvre : nomenclature
+déclarable (16 725 codes), notes explicatives NENC (2 380 textes reliés aux
+codes), RTC/EBTI valides (19 000 avis), droit de pays tiers ERGA OMNES
+(6 600 mesures). Trois écarts avec la source sont assumés et documentés dans
+`sources_tarifaires/import_tarif_local.py` : les positions SH4 manquantes sont
+créées depuis la désignation officielle fournie pour chaque code, la
+nomenclature n'est pas datée par code (applicable depuis toujours), et seules
+les mesures ERGA OMNES sont retenues (le modèle ne porte pas l'origine).
+
 ## Démarrage (Windows)
 
 1. Dépendances de l'API (Python 3.14 ou autre) :
