@@ -107,6 +107,10 @@ commités, métriques Prometheus sur `/metrics` (compteurs, durées et posture d
 sécurité — sans dépendance supplémentaire, désactivables par `RITA_METRICS=0`,
 non publiques quand l'authentification est active).
 
+Le déploiement pas à pas (services, Nginx/TLS, Prometheus, sauvegardes,
+checklist) est décrit dans **`docs/DEPLOIEMENT.md`**, avec les fichiers prêts à
+adapter dans `deploy/`.
+
 **Pour la production**, dans `.env.local` :
 ```
 RITA_API_AUTH_ENABLED=1

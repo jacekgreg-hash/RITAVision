@@ -1,0 +1,72 @@
+# Règles d'alerte RITA Vision — appuyées sur les séries exposées par /metrics
+# (V3.10.6 : rita_requetes_total, rita_duree_requete_secondes_*, gauges de
+# posture) et sur la cible `up` de Prometheus.
+
+groups:
+  - name: rita-disponibilite
+    rules:
+      - alert: RitaInjoignable
+        expr: up{job="rita-api"} == 0
+        for: 2m
+        labels:
+          severite: critique
+        annotations:
+          resume: "API RITA injoignable"
+          description: "Le scrape /metrics échoue depuis 2 minutes (API arrêtée, port fermé ou clé de scrape invalide)."
+
+  - name: rita-securite
+    rules:
+      # La jauge vaut 1 quand l'authentification est active. Une production
+      # ouverte est le risque le plus grave : l'API donne accès aux photos et
+      # aux dossiers clients.
+      - alert: RitaSansAuthentification
+        expr: rita_authentification_active == 0
+        for: 5m
+        labels:
+          severite: critique
+        annotations:
+          resume: "API RITA exposée sans authentification"
+          description: "RITA_API_AUTH_ENABLED vaut 0 : n'importe qui peut appeler l'API. À corriger immédiatement si l'instance n'écoute pas uniquement sur localhost."
+
+      - alert: RitaLimiteDebitAtteinte
+        expr: sum(rate(rita_limites_atteintes_total[5m])) > 0.5
+        for: 10m
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "Des clients se font refuser (429)"
+          description: "Plus de 30 refus par minute en moyenne sur 5 minutes : quota trop bas, client en boucle, ou tentative d'abus."
+
+      - alert: RitaEchecsAuthentification
+        expr: sum(rate(rita_requetes_total{status=~"401|403"}[5m])) > 0.2
+        for: 10m
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "Échecs d'authentification répétés"
+          description: "Plus de 12 échecs 401/403 par minute : clé mal configurée chez un client, ou tentatives répétées."
+
+  - name: rita-qualite-de-service
+    rules:
+      - alert: RitaErreursServeur
+        expr: |
+          sum(rate(rita_requetes_total{status=~"5.."}[5m]))
+            / sum(rate(rita_requetes_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severite: critique
+        annotations:
+          resume: "Plus de 5 % de réponses 5xx"
+          description: "Vision, OCR, base ou moteur tarifaire en échec : consulter data/logs/access.log et les journaux applicatifs."
+
+      # Durée moyenne d'une analyse (série bornée : le gabarit de route).
+      - alert: RitaAnalysesLentes
+        expr: |
+          sum(rate(rita_duree_requete_secondes_sum{path="/api/v1/analysis"}[5m]))
+            / sum(rate(rita_duree_requete_secondes_count{path="/api/v1/analysis"}[5m])) > 25
+        for: 10m
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "Analyses lentes (plus de 25 s en moyenne)"
+          description: "Vérifier la charge du poste (Florence sur CPU), le service PaddleOCR (:8010/health) et la recherche externe (budget EXTERNAL_DEADLINE_S, défaut 20 s)."

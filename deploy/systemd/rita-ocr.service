@@ -1,0 +1,31 @@
+[Unit]
+Description=RITA Vision — service PaddleOCR (port 8010, Python 3.12)
+Documentation=file:/opt/rita/docs/DEPLOIEMENT.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rita
+Group=rita
+WorkingDirectory=/opt/rita
+
+EnvironmentFile=-/opt/rita/.env.local
+Environment=PYTHONUNBUFFERED=1
+# PaddleOCR a besoin de Python 3.12 (indépendant du Python de l'API).
+Environment=PADDLE_OCR_HOST=127.0.0.1
+Environment=PADDLE_OCR_PORT=8010
+
+TimeoutStartSec=300
+ExecStart=/opt/rita/venv312/bin/python tools/paddle_ocr_service.py
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/rita/data
+
+[Install]
+WantedBy=multi-user.target

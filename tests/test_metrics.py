@@ -98,3 +98,16 @@ def test_posture_de_securite_exposee():
                 if ligne.startswith('rita_limite_debit_par_minute{')}
     assert set(plafonds) == {'ip', 'cle'}
     assert all(valeur > 0 for valeur in plafonds.values())
+
+
+def test_scrape_prometheus_accepte_la_cle_en_parametre(monkeypatch):
+    """Prometheus ne sait pas envoyer d'en-tête en scrape : la clé passe en
+    paramètre (`?api_key=...`), que l'authentification doit accepter — c'est ce
+    que documente deploy/observabilite/prometheus.yml."""
+    monkeypatch.setattr(auth_middleware, 'AUTH_ENABLED', True)
+    monkeypatch.setattr(auth_middleware, 'EXPECTED_API_KEY', 'clef-de-scrape')
+    client = _client(AuthMiddleware())
+
+    assert client.get('/ping', params={'api_key': 'clef-de-scrape'}).status_code == 200
+    assert client.get('/ping', params={'api_key': 'fausse'}).status_code == 403
+    assert client.get('/ping').status_code == 401

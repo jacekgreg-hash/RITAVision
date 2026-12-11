@@ -1,0 +1,34 @@
+[Unit]
+Description=RITA Vision — API (vision, OCR, classement tarifaire)
+Documentation=file:/opt/rita/docs/DEPLOIEMENT.md
+After=network-online.target rita-ocr.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rita
+Group=rita
+WorkingDirectory=/opt/rita
+
+# Secrets et configuration de production (fichier ignoré par git).
+EnvironmentFile=-/opt/rita/.env.local
+Environment=PYTHONUNBUFFERED=1
+
+# Le préchargement des modèles (Florence, embeddings, moteur tarifaire) prend
+# plusieurs dizaines de secondes : laisser le temps au démarrage.
+TimeoutStartSec=300
+
+ExecStart=/opt/rita/venv/bin/python -m uvicorn server.main:app \
+    --host 127.0.0.1 --port 8000 --log-level info
+Restart=on-failure
+RestartSec=5
+
+# Durcissement : l'API n'a besoin que de lire le projet et d'écrire ses données.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/rita/data
+
+[Install]
+WantedBy=multi-user.target
