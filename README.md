@@ -96,7 +96,9 @@ Voir `CHANGELOG_V2_14_0.md` (et `CHANGELOG_V2_13_7.md` pour la version précéde
 
 Déjà en place : anti-SSRF (`visual_web.py` : résolution DNS + connexion épinglée
 sur IP, rejet des IP privées/loopback — bloque le DNS rebinding), rate limiting
-60 req/min/IP avec en-têtes `X-RateLimit-*`, validation upload (taille 15 Mo max,
+par clé API validée (`RITA_RATE_LIMIT_API_KEY`, défaut 600/min) et par IP
+(`RITA_RATE_LIMIT`, défaut 60/min) avec en-têtes `X-RateLimit-*` et
+`X-RateLimit-Scope`, validation upload (taille 15 Mo max,
 vérification image), en-têtes de sécurité HTTP sur chaque réponse
 (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
 `Content-Security-Policy: default-src 'none'`, `Permissions-Policy`, HSTS en HTTPS),

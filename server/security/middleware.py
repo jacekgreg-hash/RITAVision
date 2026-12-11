@@ -20,12 +20,13 @@ from fastapi.responses import JSONResponse
 
 from server.security.auth import AUTH_ENABLED, EXPECTED_API_KEY, get_auth_status
 from server.security.rate_limit import (
-    RateLimitMiddleware, 
+    RateLimitMiddleware,
     get_rate_limit_status,
+    get_remaining_requests,
+    get_retry_after,
+    identite as identite_quota,
     is_excluded as is_rate_limit_excluded,
     record_request,
-    get_retry_after,
-    RATE_LIMIT,
 )
 from server.security.logging import AccessLogMiddleware, get_logging_status, LOG_ACCESS_ENABLED
 
@@ -62,17 +63,21 @@ class SecurityMiddleware:
     
     async def __call__(self, request: Request, call_next: Callable):
         # Étape 1 : Rate limiting (toujours vérifier en premier pour un rejet rapide)
+        # Quota par clé API validée, sinon par IP (cf. rate_limit.identite).
+        quota = None
         if not is_rate_limit_excluded(request.url.path):
-            client_ip = self._get_client_ip(request)
-            if not record_request(client_ip):
-                retry_after = get_retry_after(client_ip)
+            quota = identite_quota(request)
+            ident, limite, genre = quota
+            if not record_request(ident, limite, genre):
+                retry_after = get_retry_after(ident)
+                portee = 'clé API' if genre == 'cle' else 'IP'
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     content={
-                        'detail': f"Trop de requêtes. Limite : {RATE_LIMIT} requêtes/minute par IP.",
+                        'detail': f"Trop de requêtes. Limite : {limite} requêtes/minute par {portee}.",
                         'retry_after': retry_after,
                     },
-                    headers={'Retry-After': str(retry_after)},
+                    headers={'Retry-After': str(retry_after), 'X-RateLimit-Scope': genre},
                 )
         
         # Étape 2 : Authentification (si activée et endpoint non public)
@@ -115,17 +120,12 @@ class SecurityMiddleware:
         # Étape 5 : Journalisation (après le traitement pour capturer la réponse)
         if LOG_ACCESS_ENABLED and hasattr(request.state, 'log_start_time'):
             # Le AccessLogMiddleware va logger, mais on ajoute les en-têtes de rate limiting
-            remaining = 0
-            reset = 0
-            if not is_rate_limit_excluded(request.url.path):
-                client_ip = self._get_client_ip(request)
-                from server.security.rate_limit import get_remaining_requests, get_retry_after
-                remaining = get_remaining_requests(client_ip)
-                reset = get_retry_after(client_ip)
-            
-            response.headers['X-RateLimit-Limit'] = str(RATE_LIMIT)
-            response.headers['X-RateLimit-Remaining'] = str(remaining)
-            response.headers['X-RateLimit-Reset'] = str(reset)
+            if quota and quota[1] > 0:
+                ident, limite, genre = quota
+                response.headers['X-RateLimit-Limit'] = str(limite)
+                response.headers['X-RateLimit-Remaining'] = str(get_remaining_requests(ident, limite))
+                response.headers['X-RateLimit-Reset'] = str(get_retry_after(ident))
+                response.headers['X-RateLimit-Scope'] = genre
         
         return response
     

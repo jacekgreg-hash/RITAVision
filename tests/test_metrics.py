@@ -93,6 +93,8 @@ def test_posture_de_securite_exposee():
     assert 'rita_authentification_active' in texte
     assert 'rita_journalisation_acces_active' in texte
     assert 'rita_limite_debit_par_minute' in texte
-    mesure = [ligne for ligne in texte.splitlines()
-              if ligne.startswith('rita_limite_debit_par_minute ')][0]
-    assert int(mesure.split()[1]) > 0
+    plafonds = {ligne.split('{portee="')[1].split('"')[0]: int(ligne.split()[-1])
+                for ligne in texte.splitlines()
+                if ligne.startswith('rita_limite_debit_par_minute{')}
+    assert set(plafonds) == {'ip', 'cle'}
+    assert all(valeur > 0 for valeur in plafonds.values())

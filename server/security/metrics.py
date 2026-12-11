@@ -105,7 +105,7 @@ def rendre_prometheus() -> str:
     """Rend les compteurs au format d'exposition Prometheus (text/plain 0.0.4)."""
     from server.security.auth import AUTH_ENABLED
     from server.security.logging import LOG_ACCESS_ENABLED
-    from server.security.rate_limit import RATE_LIMIT
+    from server.security.rate_limit import RATE_LIMIT, RATE_LIMIT_CLE, get_rejets
 
     lignes = [
         '# HELP rita_requetes_total Requêtes HTTP traitées, par méthode, route et statut.',
@@ -134,9 +134,14 @@ def rendre_prometheus() -> str:
         '# HELP rita_journalisation_acces_active Journalisation des accès activée (1) ou non (0).',
         '# TYPE rita_journalisation_acces_active gauge',
         f'rita_journalisation_acces_active {int(bool(LOG_ACCESS_ENABLED))}',
-        '# HELP rita_limite_debit_par_minute Limite de débit configurée, par minute et par client.',
+        '# HELP rita_limite_debit_par_minute Limite de débit configurée, par minute (0 = désactivée).',
         '# TYPE rita_limite_debit_par_minute gauge',
-        f'rita_limite_debit_par_minute {RATE_LIMIT}',
+        f'rita_limite_debit_par_minute{{portee="ip"}} {RATE_LIMIT}',
+        f'rita_limite_debit_par_minute{{portee="cle"}} {RATE_LIMIT_CLE}',
+        '# HELP rita_limites_atteintes_total Requêtes refusées en 429, par type de quota.',
+        '# TYPE rita_limites_atteintes_total counter',
+        f'rita_limites_atteintes_total{{identite="ip"}} {get_rejets()["ip"]}',
+        f'rita_limites_atteintes_total{{identite="cle"}} {get_rejets()["cle"]}',
     ]
     return '\n'.join(lignes) + '\n'
 

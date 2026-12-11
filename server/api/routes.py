@@ -41,7 +41,7 @@ _apply_candidate_decision_to_produit=apply_candidate_decision_to_produit
 @router.get('/api/v1/health')
 def health():
     from server.security.auth import AUTH_ENABLED
-    from server.security.rate_limit import RATE_LIMIT
+    from server.security.rate_limit import RATE_LIMIT, RATE_LIMIT_CLE
     from server.security.logging import LOG_ACCESS_ENABLED
     return {
         'status': 'ok',
@@ -50,6 +50,7 @@ def health():
         'security': {
             'auth_enabled': AUTH_ENABLED,
             'rate_limit': RATE_LIMIT,
+            'rate_limit_per_api_key': RATE_LIMIT_CLE,
             'access_logging': LOG_ACCESS_ENABLED,
         },
     }
