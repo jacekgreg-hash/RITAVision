@@ -40,6 +40,9 @@ RECOUPEMENT_MIN = 2
 # classement. Sans ce poids, une position « manches d'outils » l'emporte sur
 # les marteaux.
 POIDS_OBJET = 3
+# Confiance maximale d'un code obtenu par rapprochement de mots (cf.
+# preuves_pour_fusion) : elle propose un classement, elle ne l'établit pas.
+CONFIANCE_RAPPROCHEMENT = 0.45
 
 # Mots de liaison sans valeur douanière. On n'importe PAS les STOPWORDS de
 # server/tariff/search.py : ils écartent des noms de produits (« montre » est
@@ -261,20 +264,38 @@ def preuves_pour_fusion(resultat: dict) -> list[dict]:
     (1 = contraignant -> 0.90 ; 6 = indicatif -> 0.30). Le rôle « support »
     est réservé aux sources contraignantes (poids <= 3) ; au-delà, la preuve
     est « faible » : elle informe, elle ne confirme pas (§29).
+
+    La confiance dépend aussi de la MÉTHODE, pas seulement de la source : une
+    nomenclature candidate est proposée par recouvrement de mots, et sur un
+    banc de 10 produits courants le premier candidat est faux 6 fois sur 10.
+    Ce code reste donc une preuve faible tant qu'un RTC ne le couvre pas
+    précisément — sinon une erreur de rapprochement entrerait dans la fusion
+    avec la confiance d'un texte officiel.
     """
     def confiance(poids: int) -> float:
         # Plafond à 0.90 : même une source contraignante reste une preuve,
         # jamais une certitude (§29).
         return round(max(0.30, 0.90 - 0.15 * (max(1, min(6, poids)) - 1)), 2)
 
+    # Codes couverts par un RTC : seule corroboration retenue, car un RTC
+    # tranche le classement d'un bien précis. Une note explicative documente
+    # une position et ses sous-positions, elle ne classe pas l'article.
+    appuyes = {
+        a.get('code_nomenclature') for a in resultat.get('avis_classement') or []
+        if a.get('code_nomenclature') and int(a.get('poids_juridique') or 6) <= 3
+    }
+
     preuves = []
     for n in resultat.get('nomenclatures') or []:
+        poids = int(n.get('poids_juridique') or 6)
+        appuye = n.get('code') in appuyes
         preuves.append({
             'source': f"sources_tarifaires:{n.get('source')}",
             'field': 'classement',
             'value': f"{n.get('code')} {n.get('libelle') or ''}".strip(),
-            'confidence': confiance(int(n.get('poids_juridique') or 6)),
-            'role': 'support' if int(n.get('poids_juridique') or 6) <= 3 else 'faible',
+            'confidence': confiance(poids) if appuye
+            else min(confiance(poids), CONFIANCE_RAPPROCHEMENT),
+            'role': 'support' if appuye and poids <= 3 else 'faible',
         })
     for t in resultat.get('textes_normatifs') or []:
         preuves.append({
@@ -284,12 +305,19 @@ def preuves_pour_fusion(resultat: dict) -> list[dict]:
             'confidence': confiance(int(t.get('poids_juridique') or 6)),
             'role': 'support' if int(t.get('poids_juridique') or 6) <= 3 else 'faible',
         })
+    codes_candidats = {n.get('code') for n in resultat.get('nomenclatures') or []}
     for a in resultat.get('avis_classement') or []:
+        poids = int(a.get('poids_juridique') or 6)
+        # Même distinction : un RTC rattaché au code candidat tranche ce
+        # classement ; un RTC retenu parce que sa description recoupe deux mots
+        # de l'analyse ne dit rien du code proposé.
+        sur_code = a.get('code_nomenclature') in codes_candidats
         preuves.append({
             'source': f"sources_tarifaires:{a.get('source')}",
             'field': 'avis_classement',
             'value': f"{a.get('numero')} {a.get('code_nomenclature') or ''}".strip(),
-            'confidence': confiance(int(a.get('poids_juridique') or 6)),
-            'role': 'support' if int(a.get('poids_juridique') or 6) <= 3 else 'faible',
+            'confidence': confiance(poids) if sur_code
+            else min(confiance(poids), CONFIANCE_RAPPROCHEMENT),
+            'role': 'support' if sur_code and poids <= 3 else 'faible',
         })
     return preuves

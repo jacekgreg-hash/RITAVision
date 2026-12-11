@@ -78,6 +78,58 @@ def test_preuves_pour_fusion_resultat_vide():
     assert preuves_pour_fusion({'statut': 'aucun_resultat'}) == []
 
 
+# --- 1 bis. La confiance dépend de la méthode, pas seulement de la source ----
+
+def test_candidat_non_corrobore_reste_une_preuve_faible():
+    # Code proposé par recouvrement de mots, aucun RTC ne le couvre : même une
+    # source contraignante (EUR-Lex, poids 1) ne peut pas le donner à 0.90.
+    preuves = preuves_pour_fusion({
+        'nomenclatures': [{'code': '6912 00 83', 'libelle': 'Vaisselle en céramique',
+                           'source': 'EUR-Lex', 'poids_juridique': 1}],
+    })
+    assert preuves[0]['field'] == 'classement'
+    assert preuves[0]['confidence'] == .45
+    assert preuves[0]['role'] == 'faible'
+
+
+def test_candidat_corrobore_par_un_rtc_redevient_support():
+    # Le même code, couvert par un RTC (EBTI, poids 3) : la preuve est étayée.
+    preuves = preuves_pour_fusion({
+        'nomenclatures': [{'code': '6912 00 83', 'libelle': 'Vaisselle en céramique',
+                           'source': 'EUR-Lex', 'poids_juridique': 1}],
+        'avis_classement': [{'numero': 'BTI-TASSE-1', 'code_nomenclature': '6912 00 83',
+                             'source': 'EBTI', 'poids_juridique': 3}],
+    })
+    assert preuves[0]['confidence'] == .90 and preuves[0]['role'] == 'support'
+
+
+def test_note_explicative_ne_corrobore_pas_un_code():
+    # Une note documente la position et ses sous-positions : elle ne tranche pas
+    # le classement de l'article, donc elle ne relève pas la confiance du code.
+    preuves = preuves_pour_fusion({
+        'nomenclatures': [{'code': '6912 00 83', 'libelle': 'Vaisselle en céramique',
+                           'source': 'EUR-Lex', 'poids_juridique': 1}],
+        'textes_normatifs': [{'type': 'note explicative', 'reference_officielle': 'NENC 52019XC0329(02)',
+                              'codes': ['6912 00 83'], 'source': 'EUR-Lex', 'poids_juridique': 1}],
+    })
+    assert preuves[0]['confidence'] == .45 and preuves[0]['role'] == 'faible'
+    assert preuves[1]['confidence'] == .90 and preuves[1]['role'] == 'support'
+
+
+def test_avis_retenu_par_sa_description_reste_faible():
+    # RTC rattaché à un autre code que le candidat : il a été retenu parce que
+    # sa description recoupe l'analyse, il ne corrobore pas le code proposé.
+    preuves = preuves_pour_fusion({
+        'nomenclatures': [{'code': '6912 00 83', 'libelle': 'Vaisselle en céramique',
+                           'source': 'EUR-Lex', 'poids_juridique': 1}],
+        'avis_classement': [{'numero': 'BTI-CARTON', 'code_nomenclature': '4823 69 10',
+                             'source': 'EBTI', 'poids_juridique': 3}],
+    })
+    avis = [p for p in preuves if p['field'] == 'avis_classement'][0]
+    assert avis['confidence'] == .45 and avis['role'] == 'faible'
+    assert preuves[0]['confidence'] == .45 and preuves[0]['role'] == 'faible'
+
+
 # --- 2. fuse() consomme les preuves tarifaires ------------------------------
 
 def test_fuse_ajoute_les_evidences_tarifaires():
@@ -91,7 +143,10 @@ def test_fuse_ajoute_les_evidences_tarifaires():
     assert tarifaires[0].source == 'sources_tarifaires:EUR-Lex'
     assert tarifaires[0].field == 'classement'
     assert tarifaires[0].value.startswith('7323')
-    assert tarifaires[0].role == 'support'
+    # Code proposé par recouvrement de mots, non corroboré : preuve faible,
+    # la fusion la transporte sans la transformer en support.
+    assert tarifaires[0].confidence == .45
+    assert tarifaires[0].role == 'faible'
     # §29 : une preuve tarifaire reste une preuve, jamais une confirmation
     assert all(e.role != 'confirme' for e in resultat.preuves)
 
