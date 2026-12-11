@@ -18,6 +18,11 @@ from sources_tarifaires.db import get_session, init_db, reset_engine
 from sources_tarifaires.models import AvisClassement, Nomenclature, Source
 from sources_tarifaires.service import preuves_pour_fusion, rechercher_preuves
 
+# La base temporaire ne contient qu'un code : le moteur de recherche par
+# désignation est remplacé (fixture de conftest.py) pour que la chaîne testée
+# soit celle du câblage, pas celle du scoring.
+pytestmark = pytest.mark.usefixtures('moteur_designation_sur_base')
+
 
 VISION = {
     'objet': 'marteau',

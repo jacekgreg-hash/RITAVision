@@ -11,7 +11,6 @@ Le routeur peut être monté dans l'app existante SANS toucher aux moteurs :
     app.include_router(sources_router)
 """
 import json
-import math
 import re
 from datetime import date
 from functools import lru_cache
@@ -20,6 +19,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import or_
 
 from server.tariff.lexique import descripteurs_normalises
+from server.tariff.search import rechercher as rechercher_designation
 
 from .db import get_session, init_db
 from .models import AvisClassement, Nomenclature, Source, TexteNormatif
@@ -34,12 +34,6 @@ MAX_CANDIDATS = 5
 # pas que le RTC décrit le même bien (même seuil que server/tariff/rti.py).
 MAX_AVIS = 5
 RECOUPEMENT_MIN = 2
-# Poids des mots de l'objet détecté dans la requête : c'est la marchandise
-# elle-même (« marteau »), alors que la description ne donne que des
-# qualificatifs (« à manche en bois ») qui n'ont pas la même valeur de
-# classement. Sans ce poids, une position « manches d'outils » l'emporte sur
-# les marteaux.
-POIDS_OBJET = 3
 # Confiance maximale d'un code obtenu par rapprochement de mots (cf.
 # preuves_pour_fusion) : elle propose un classement, elle ne l'établit pas.
 CONFIANCE_RAPPROCHEMENT = 0.45
@@ -109,6 +103,20 @@ def _source_poids(session, nom: str) -> tuple[str, int]:
     return src.nom, src.poids_juridique
 
 
+def _proposer(produit: str, description: str) -> dict[str, dict]:
+    """Candidats proposés par le moteur de recherche par désignation (§9, §10).
+
+    Ordre du moteur conservé (dict). On demande plus de candidats que
+    `MAX_CANDIDATS` car le filtre de validité de la base peut en écarter.
+    """
+    try:
+        resultat = rechercher_designation([produit, description], limite=MAX_CANDIDATS * 2)
+    except FileNotFoundError:
+        # Extraction TARIC non générée : pas d'index, donc pas de proposition.
+        return {}
+    return {c['code']: c for c in resultat.get('candidats') or [] if c.get('code')}
+
+
 def rechercher_preuves(produit: str, description: str, date_operation, session=None) -> dict:
     """Preuves tarifaires applicables à une date d'opération donnée.
 
@@ -121,55 +129,38 @@ def rechercher_preuves(produit: str, description: str, date_operation, session=N
         init_db()
         session = get_session()
     try:
-        objet = _tokens(produit or '')
         requete = _tokens(f'{produit or ""} {description or ""}')
 
-        # --- Nomenclatures candidates : validité + pertinence (chevauchement de tokens)
-        # Requêtes de colonnes (pas d'objets ORM) : avec la base réelle
-        # (18 000 codes) l'hydratation coûtait 450 ms par appel.
-        nomenc_all = filtre_validite(
-            session.query(Nomenclature.code, Nomenclature.libelle, Nomenclature.niveau,
-                          Nomenclature.code_parent), d,
-            Nomenclature.date_debut_application, Nomenclature.date_fin_application,
-        ).all()
-        # Préfiltre par sous-chaîne, puis tokenisation des seuls libellés
-        # retenus : sans lui, la base réelle impose de découper 17 000 textes.
-        retenus = [ligne for ligne in nomenc_all if _contient(_texte_plie(ligne[1]), requete)]
-        tokens = {code: _tokens(libelle) for code, libelle, _n, _p in retenus}
-        total = len(tokens) or 1
-        frequence: dict[str, int] = {}
-        for mots in tokens.values():
-            for mot in mots:
-                frequence[mot] = frequence.get(mot, 0) + 1
-        scores = []
-        for code, libelle, niveau, parent in retenus:
-            communs = requete & tokens[code]
-            if not communs:
-                continue
-            # Pondération par rareté : un mot présent dans des centaines de
-            # désignations (« autres », « similaires », « produits ») ne
-            # discrimine rien ; un mot rare est un vrai indice de classement.
-            # Division par la racine du nombre de mots du libellé : une
-            # désignation fourre-tout (« Outils et outillage à main ... non
-            # dénommés ni compris ailleurs ... ») ne doit pas cumuler les mots
-            # communs au détriment d'une position précise.
-            rarete = sum(math.log(1 + total / frequence[mot]) * (POIDS_OBJET if mot in objet else 1)
-                         for mot in communs)
-            score = rarete / math.sqrt(len(tokens[code]))
-            scores.append((score, code, libelle, niveau, parent))
-        scores.sort(key=lambda x: (-x[0], x[1]))
-        candidats = scores[:MAX_CANDIDATS]
-        codes = [c[1] for c in candidats]
+        # --- Nomenclatures candidates : propositions du moteur tarifaire
+        # (§9, §10), puis contrôle de validité dans la base des sources. Le
+        # scoring n'est pas réimplémenté ici : server/tariff/search.py en est la
+        # seule implémentation (mots de la nature, gating par chapitre, rerank
+        # sémantique, bonus de position).
+        propositions = _proposer(produit or '', description or '')
+        if propositions:
+            lignes = filtre_validite(
+                session.query(Nomenclature.code, Nomenclature.libelle,
+                              Nomenclature.niveau, Nomenclature.code_parent)
+                .filter(Nomenclature.code.in_(list(propositions))), d,
+                Nomenclature.date_debut_application, Nomenclature.date_fin_application,
+            ).all()
+        else:
+            lignes = []
+        connues = {code: (libelle, niveau, parent) for code, libelle, niveau, parent in lignes}
         source_nom, poids_nom = _source_poids(session, 'EUR-Lex')
 
-        nomenclatures = [
+        candidats = [
             {
-                'code': code, 'libelle': libelle, 'niveau': niveau,
-                'code_parent': parent, 'score_pertinence': round(score, 2),
+                'code': code, 'libelle': connues[code][0], 'niveau': connues[code][1],
+                'code_parent': connues[code][2],
+                'score_pertinence': proposition.get('confiance'),
+                'raisons': proposition.get('raisons') or [],
                 'source': source_nom, 'poids_juridique': poids_nom,
             }
-            for score, code, libelle, niveau, parent in candidats
-        ]
+            for code, proposition in propositions.items()
+            if code in connues
+        ][:MAX_CANDIDATS]
+        codes = [c['code'] for c in candidats]
 
         # --- Textes normatifs liés aux codes retenus et valides à la date
         q_textes = (
@@ -232,7 +223,7 @@ def rechercher_preuves(produit: str, description: str, date_operation, session=N
             'date_operation': d.isoformat(),
             'produit': produit,
             'description': description,
-            'nomenclatures': nomenclatures,
+            'nomenclatures': candidats,
             'textes_normatifs': textes,
             'avis_classement': avis,
         }

@@ -19,6 +19,10 @@ from sources_tarifaires import import_sources
 from sources_tarifaires.db import get_session, init_db, reset_engine
 from sources_tarifaires.models import AvisClassement, Nomenclature, Source
 
+# Base temporaire à un seul code : le moteur par désignation est remplacé
+# (fixture de conftest.py) — la route est testée sur son câblage.
+pytestmark = pytest.mark.usefixtures('moteur_designation_sur_base')
+
 
 VISION_FAST = {
     'caption': 'Un marteau en acier à manche en bois, marqué WEDO.',

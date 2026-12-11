@@ -11,7 +11,8 @@ Le banc tourne sur la base réelle (`data/sources_tarifaires.sqlite`, générée
 par `python -m sources_tarifaires.import_sources depuis-tarif`) et est ignoré
 quand elle est absente.
 
-Mesure de départ (V3.10.3) : top-5 8/10, top-1 4/10.
+Mesure de départ (V3.10.5, scoring du moteur) : top-5 8/10, top-1 8/10.
+Avant la bascule sur le moteur (V3.10.3, heuristique locale) : top-1 4/10.
 """
 from pathlib import Path
 
@@ -23,19 +24,19 @@ from sources_tarifaires.service import rechercher_preuves
 # (objet, description, préfixe du code attendu, présent dans le top-5 ?)
 CAS = [
     ('marteau', 'marteau en acier à manche en bois', '8205', True),
-    ('tasse', 'tasse en céramique pour boisson', '6912', False),
+    ('tasse', 'tasse en céramique pour boisson', '6912', True),
     ('montre', 'montre-bracelet à quartz', '9102', False),
     ('chaussure de sport', 'chaussure de sport en cuir', '6403', True),
     ('couteau de table', 'couteau de table en acier inoxydable', '8211', True),
     ('parapluie', 'parapluie à manche télescopique', '6601', True),
-    ('lunettes de soleil', 'lunettes de soleil à verres teintés', '9004', True),
+    ('lunettes de soleil', 'lunettes de soleil à verres teintés', '9004', False),
     ('sac à main', 'sac à main en cuir', '4202', True),
     ('téléphone portable', 'téléphone portable smartphone', '8517', True),
     ('brosse à dents', 'brosse à dents en plastique', '9603', True),
 ]
 
 # Planchers agrégés : ils ne peuvent que monter.
-TOP1_MIN = 4
+TOP1_MIN = 8
 TOP5_MIN = 8
 
 pytestmark = pytest.mark.skipif(

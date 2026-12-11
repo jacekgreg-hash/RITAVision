@@ -20,6 +20,11 @@ from sources_tarifaires.models import (
 from sources_tarifaires.service import rechercher_preuves
 from sources_tarifaires.validite import filtre_validite, parse_date
 
+# Ces tests tournent sur une base temporaire : le moteur de recherche par
+# désignation est remplacé (fixture de conftest.py) pour ne pas dépendre de
+# l'index TARIC réel ni de la qualité du scoring, qui ont leurs propres bancs.
+pytestmark = pytest.mark.usefixtures('moteur_designation_sur_base')
+
 
 @pytest.fixture()
 def session(tmp_path, monkeypatch):

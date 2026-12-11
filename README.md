@@ -31,6 +31,12 @@ leur poids juridique (TARIC/EUR-Lex = 1, EBTI = 3, web = 6) et les expose à la
 fusion de preuves via `/api/v1/sources-tarifaires/preuves` et le paramètre
 `date_operation` de `/api/v1/analysis`.
 
+Les positions candidates ne sont pas calculées par la couche : elles viennent de
+la recherche par désignation du moteur tarifaire (`server/tariff/search.py`, seule
+implémentation du scoring). La base des sources contrôle ensuite que chaque code
+proposé existe et est applicable à la date d'opération, et apporte ce que le
+moteur ignore : notes explicatives datées, RTC et mesures.
+
 Sa base (`data/sources_tarifaires.sqlite`, générée, ignorée par git) se remplit
 **hors ligne** depuis l'extraction TARIC déjà présente dans `data/tariff/` :
 
