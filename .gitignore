@@ -23,3 +23,24 @@ data/tariff/raw/
 # La base fiscale est une donnée générée mais versionnée (comme nomenclature_fr.json)
 !data/tariff/fiscal.sqlite
 data/banc_essai/rapport_*.json
+
+# Artefacts de test produits localement (scripts ad hoc, tests manuels)
+/test_*.jpg
+/test_*.html
+/test_results_*.json
+
+# Corpus d'images de test régénérables (tools/gen_test_pieges*.py)
+data/test_pieges*/
+
+# Sauvegardes locales de fichiers régénérables (bases, catalogues)
+*.bak
+
+# Cache de l'index sémantique (régénéré par server/tariff/semantic.py)
+data/tariff/sem_positions.npz
+
+# Flutter : fichiers générés (mobile/ est versionné pour ses sources)
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Export .odt interrompu (2 octets) — la référence est le guide .md
+docs/RITA_Vision_Mobile_Guide.odt

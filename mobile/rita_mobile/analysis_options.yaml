@@ -1,0 +1,51 @@
+# Ce fichier configure l'analyser de code Dart (dartanalyzer)
+# Pour plus d'informations: https://dart.dev/guides/language/analysis-options
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # Errurs à ignorer
+  errors:
+    # Ignorer les avertissements pour les imports inutilisés dans les tests
+    unused_import: ignore
+    # Ignorer les warnings pour les paramètres non utilisés dans les tests
+    unused_local_variable: ignore
+    
+  # Activer les suggestions de code
+  exclude:
+    - build/**
+    - web/**
+  plugins:
+    - dart
+    - flutter
+
+linter:
+  # Règles supplémentaires
+  rules:
+    # Bonne pratique
+    - always_declare_return_types
+    - avoid_print
+    - prefer_const_constructors
+    - prefer_final_fields
+    - prefer_final_locals
+    - unnecessary_brace_in_string_interps
+    - use_build_context_synchronously
+    
+    # Style
+    - camel_case_types
+    - constant_identifier_names
+    - library_names
+    - non_constant_identifier_names
+    - prefer_single_quotes
+    
+    # Sécurité
+    - avoid_dynamic_calls
+    - no_duplicate_case_values
+    
+    # Flutter spécifique
+    - avoid_unnecessary_containers
+    - prefer_const_constructors_in_immutables
+    - prefer_const_literals_to_create_immutables
+    - sized_box_for_whitespace
+    - use_decorated_box
+    - use_key_in_widget_constructors

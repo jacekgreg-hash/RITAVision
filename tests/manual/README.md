@@ -12,6 +12,8 @@ du répertoire courant) avec le venv actif :
 ```bash
 venv/Scripts/python.exe tests/manual/test_api.py data/test_images/mon_image.jpg
 venv/Scripts/python.exe tests/manual/test_v28.py
+# lot de 20 images (appelle directement les moteurs vision/OCR, sans serveur)
+venv/Scripts/python.exe tests/manual/test_20images.py
 ```
 
 Le serveur de dev doit tourner pour les scripts qui appellent l'API :

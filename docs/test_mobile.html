@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RITA Vision — test mobile</title>
+<style>
+  body { font-family: sans-serif; margin: 1em; max-width: 640px; }
+  h1 { font-size: 1.2em; }
+  label { display: block; margin-top: 1em; font-weight: bold; }
+  input, button { font-size: 1em; margin-top: .3em; }
+  button { padding: .6em 1.2em; }
+  #resultat { white-space: pre-wrap; background: #f4f4f4; padding: .8em; margin-top: 1em; font-size: .85em; max-height: 60vh; overflow: auto; }
+  #statut { margin-top: 1em; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>RITA Vision — test direct</h1>
+<p>API : <input id="api" value="http://192.168.1.68:8000" size="28"></p>
+<label>Photo du produit <input type="file" id="image" accept="image/*" capture="environment"></label>
+<label>Origine (optionnel, ex. CN) <input id="origine" size="6"></label>
+<button id="btn">Analyser</button>
+<div id="statut"></div>
+<div id="resultat"></div>
+<script>
+const btn = document.getElementById('btn');
+btn.onclick = async () => {
+  const statut = document.getElementById('statut');
+  const out = document.getElementById('resultat');
+  const file = document.getElementById('image').files[0];
+  if (!file) { statut.textContent = 'Choisis une photo d’abord.'; return; }
+  const api = document.getElementById('api').value.replace(/\/$/, '');
+  statut.textContent = 'Analyse en cours…';
+  out.textContent = '';
+  try {
+    const form = new FormData();
+    form.append('image', file);
+    const origine = document.getElementById('origine').value.trim();
+    if (origine) form.append('origine', origine);
+    const t0 = Date.now();
+    const r = await fetch(api + '/api/v1/analysis', { method: 'POST', body: form });
+    const d = await r.json();
+    statut.textContent = 'HTTP ' + r.status + ' en ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+    const p = d.produit || {};
+    const cl = (d.classement && d.classement.candidats) || [];
+    out.textContent =
+      'Marque : ' + (p.marque || '—') + '\n' +
+      'Objet  : ' + (p.objet || '—') + '\n' +
+      'Modèle : ' + (p.modele || '—') + '\n' +
+      'Codes  : ' + cl.slice(0, 3).map(c => c.code).join(', ') + '\n\n' +
+      JSON.stringify(d, null, 2).slice(0, 4000);
+  } catch (e) {
+    statut.textContent = 'Erreur : ' + e.message;
+  }
+};
+</script>
+</body>
+</html>

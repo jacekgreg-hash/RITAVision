@@ -1,0 +1,698 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE office:document-content PUBLIC "-//OpenDocument//DTD Flat OpenDocument Format for Office Applications 1.0//EN" "">
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                          xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                          xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                          xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                          xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+                          xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                          xmlns:xlink="http://www.w3.org/1999/xlink"
+                          xmlns:dc="http://purl.org/dc/elements/1.1/"
+                          xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
+                          xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0"
+                          xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                          xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0"
+                          xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0"
+                          xmlns:math="http://www.w3.org/1998/Math/MathML"
+                          xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0"
+                          xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0"
+                          xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"
+                          xmlns:ooo="http://openoffice.org/2004/office"
+                          xmlns:ooow="http://openoffice.org/2004/writer"
+                          xmlns:oooc="http://openoffice.org/2004/calc"
+                          xmlns:dom="http://www.w3.org/1999/xhtml">
+<office:scripts/>
+<office:font-face-decls>
+<style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;" style:font-family-generic="swiss" style:font-pitch="variable"/>
+<style:font-face style:name="Liberation Serif" svg:font-family="&apos;Liberation Serif&apos;" style:font-family-generic="roman" style:font-pitch="variable"/>
+<style:font-face style:name="Liberation Mono" svg:font-family="&apos;Liberation Mono&apos;" style:font-family-generic="monospace" style:font-pitch="fixed"/>
+</office:font-face-decls>
+<office:automatic-styles>
+<style:style style:name="P1" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="18pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="P2" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="14pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="P3" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="12pt" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="P4" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="10pt" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="T1" style:family="text">
+  <style:text-properties fo:font-size="12pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="T2" style:family="text">
+  <style:text-properties fo:font-size="10pt" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="Tableau" style:family="table">
+  <style:table-properties table:align="left" style:width="100%">
+    <style:table-border-model table:border="solid" table:border-color="#000000"/>
+  </style:table-properties>
+</style:style>
+<style:style style:name="TableauCellule" style:family="table-cell" style:data-style-name="N0">
+  <style:table-cell-properties fo:border="0.002cm solid #000000" fo:padding="0.097cm"/>
+</style:style>
+<style:style style:name="Title" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="24pt" fo:font-weight="bold" style:text-align="center" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="Heading1" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="18pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="Heading2" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="16pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="Heading3" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="14pt" fo:font-weight="bold" style:font-name-complex="Liberation Sans"/>
+</style:style>
+<style:style style:name="Code" style:family="paragraph" style:parent-style-name="Standard">
+  <style:text-properties fo:font-size="10pt" style:font-name-complex="Liberation Mono" fo:color="#000000" style:background-color="#f0f0f0"/>
+</style:style>
+<style:style style:name="N0" style:family="number" style:data-style-name="N0">
+  <style:number-properties fo:min-integer-digits="1">
+    <style:decimal-places>2</style:decimal-places>
+    <style:grouping />
+  </style:number-properties>
+</style:style>
+<style:style style:name="N1" style:family="number" style:parent-style-name="N0" style:data-style-name="N1">
+  <style:number-properties fo:min-integer-digits="1">
+    <style:decimal-places>0</style:decimal-places>
+  </style:number-properties>
+</style:style>
+<style:page-layout style:name="PM1">
+  <style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm"
+                          fo:margin-top="1cm" fo:margin-bottom="1cm"
+                          fo:margin-left="2cm" fo:margin-right="1cm"
+                          style:writing-mode="lr-tb"
+                          fo:background-color="#ffffff"/>
+</style:page-layout>
+</office:automatic-styles>
+<office:body>
+  <office:text>
+    
+    <!-- ===== COVER PAGE ==== -->
+    <text:p text:style-name="Title">RITA Vision - Guide d'Utilisation Mobile</text:p>
+    <text:p text:style-name="P1">Version V3.9.0 - 29 octobre 2026</text:p>
+    <text:p text:style-name="P3"/>
+    <text:p text:style-name="P3">Auteur: Mistral Vibe</text:p>
+    <text:p text:style-name="P3">Public cible: Développeurs, administrateurs système</text:p>
+    <text:p text:style-name="P3"/>
+    
+    <!-- ===== TABLE OF CONTENTS ==== -->
+    <text:h text:style-name="Heading1" text:outline-level="1">Table des Matières</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">1. </text:span>Contexte et Objectifs .............................................................. 2
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">2. </text:span>Propositions pour une Utilisation Mobile ................................... 2
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">2.1. </text:span>Solution 1: Application Mobile + API Centrale (Recommandée) .................. 3
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">2.2. </text:span>Solution 2: API Mistral Uniquement ............................................. 4
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">2.3. </text:span>Solution 3: Application Mobile avec ONNX .................................... 4
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">2.4. </text:span>Solution 4: Termux sur Android ................................................. 5
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">3. </text:span>Solution Choisie: Application Mobile + API Centrale ......................... 6
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">3.1. </text:span>Justification du Choix ...................................................... 6
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">3.2. </text:span>Architecture ...................................................................... 7
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">3.3. </text:span>Étapes de Déploiement ......................................................... 8
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">3.4. </text:span>Configuration .................................................................... 12
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T2">3.5. </text:span>Exemple de Code ................................................................... 15
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">4. </text:span>Comparatif des Solutions ........................................................... 20
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">5. </text:span>Checklist de Déploiement ......................................................... 21
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">6. </text:span>Annexes ............................................................................. 22
+    </text:p>
+
+    <text:p text:style-name="P1"/>
+    <text:h text:style-name="Heading1" text:outline-level="1">1. Contexte et Objectifs</text:h>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">1.1. Problématique</text:h>
+    <text:p text:style-name="P3">
+      RITA Vision est un système de classification tarifaire automatique basé sur :
+    </text:p>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Vision par IA (Florence-2) pour décrire les images</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">OCR (PaddleOCR) pour reconnaître le texte</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Moteur tarifaire pour classer selon la nomenclature douanière TARIC</text:p></text:list-item>
+    </text:list>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Problème :</text:span> Le système est conçu pour un serveur (Python, FastAPI) et nécessite :
+    </text:p>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Des modèles lourds (Florence-2: ~2 Go, PaddleOCR: ~1 Go)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Un environnement avec GPU (recommandé) ou CPU puissant</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Des dépendances Python (FastAPI, PIL, etc.)</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">1.2. Objectifs</text:h>
+    <text:p text:style-name="P3">
+      Rendre RITA Vision accessible depuis un téléphone mobile tout en respectant :
+    </text:p>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">La performance (traitement rapide)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">La sécurité (protection des données)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">L'évolutivité (ajout de nouveaux modèles)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Le coût (solution économique)</text:p></text:list-item>
+    </text:list>
+
+    <text:h text:style-name="Heading1" text:outline-level="1">2. Propositions pour une Utilisation Mobile</text:h>
+    
+    <text:p text:style-name="P3">
+      Quatre solutions possibles, classées par pertinence.
+    </text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">2.1. Solution 1: Application Mobile + API Centrale</text:h>
+    <text:h text:style-name="Heading3" text:outline-level="3">Description</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Serveur :</text:span> RITA Vision déployé sur un serveur (cloud, VPS, Raspberry Pi)
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Client mobile :</text:span> Application (Flutter, React Native, ou PWA) qui envoie les photos au serveur
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Flux :</text:span> Téléphone → [Photo] → API RITA (Serveur) → [Classement tarifaire] → Téléphone
+    </text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">Avantages</text:h>
+    <table:table table:name="Tableau1" table:style-name="Tableau">
+      <table:table-column table:style-name="Tableau" table:number-columns-repeated="2"/>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Critère</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Note</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Complexité</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⭐⭐</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Coût</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">€ (1 serveur pour N utilisateurs)</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Performance</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚡⚡⚡⚡⚡</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sécurité</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">🔒🔒🔒</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Hors ligne</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">❌ (nécessite Internet)</text:p></table:table-cell>
+      </table:table-row>
+    </table:table>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">Inconvénients</text:h>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Nécessite un serveur dédié ou cloud</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Coût mensuel si hébergement cloud</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">2.2. Solution 2: API Mistral Uniquement</text:h>
+    <text:p text:style-name="P3">
+      Utiliser uniquement les API Mistral (vision + OCR) depuis une application mobile, sans déporter sur un serveur RITA Vision.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Avantages :</text:span> Pas de serveur à déployer, simple.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Inconvénients :</text:span> Coût variable (~$0.002 par appel), moins sécurisé (photos envoyées à Mistral), pas de persistance.
+    </text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">2.3. Solution 3: Application Mobile avec ONNX</text:h>
+    <text:p text:style-name="P3">
+      Convertir les modèles en format ONNX et les exécuter directement sur le téléphone.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Avantages :</text:span> Hors ligne, données locales, sécurisé.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Inconvénients :</text:span> Très complexe, modèles lourds (~2 Go), lent sans GPU, maintenance difficile.
+    </text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">2.4. Solution 4: Termux sur Android</text:h>
+    <text:p text:style-name="P3">
+      Installer Termux (terminal Android) et exécuter RITA Vision directement sur le téléphone.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Avantages :</text:span> Gratuit, simple pour les utilisateurs techniques.
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Inconvénients :</text:span> Très lent, mémoire limitée, interface en ligne de commande, pas adapté au grand public.
+    </text:p>
+
+    <text:h text:style-name="Heading1" text:outline-level="1">3. Solution Choisie: Application Mobile + API Centrale</text:h>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">3.1. Justification du Choix</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Score global : 9.5/10</text:span>
+    </text:p>
+    <text:p text:style-name="P3">
+      La Solution 1 est la meilleure option car elle combine :
+    </text:p>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Performance optimale (traitement sur serveur avec GPU)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Sécurité maximale (authentification, HTTPS, rate limiting)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Évolutivité (1 serveur pour N utilisateurs)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Coût maîtrisé (1 serveur pour tous les utilisateurs)</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">3.2. Architecture</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Schéma :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">
+┌─────────────────────┐       ┌─────────────────────────────────────────────────┐
+│                     │       │                                             │
+│   📱 TÉLÉPHONE       │──────▶│                    SERVEUR                      │
+│                     │       │                                             │
+│  (App Flutter/PWA) │       │  (FastAPI + Gunicorn + Nginx + RITA Engine)  │
+│                     │       │                                             │
+└─────────────────────┘       └─────────────────────────────────────────────────┘
+    </text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Flux :</text:span>
+    </text:p>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">1. Utilisateur prend une photo avec l'application mobile</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">2. Application envoie la photo à l'API RITA Vision (HTTPS + Auth)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">3. Serveur traite : Vision (Florence) + OCR (Paddle) + Classement tarifaire</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">4. Serveur retourne le résultat en JSON</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">5. Application affiche le classement tarifaire à l'utilisateur</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">3.3. Étapes de Déploiement</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Étape 1 : Préparer le Serveur</text:span>
+    </text:p>
+    <text:h text:style-name="Heading3" text:outline-level="3">1.1. Choisir une plateforme</text:h>
+    <table:table table:name="Tableau2" table:style-name="Tableau">
+      <table:table-column table:style-name="Tableau" table:number-columns-repeated="4"/>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Plateforme</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Coût</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Recommandé</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Notes</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">VPS (OVH, DigitalOcean)</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">~5-20€/mois</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Oui</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">GPU disponible (ex: OVH GPU)</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Raspberry Pi 4/5</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">~100-150€</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Oui</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Local, économe, 16 Go RAM recommandé</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">AWS EC2 (g4dn.xlarge)</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">~0.50-2€/h</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚠️ Non</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">GPU NVIDIA, cher à l'usage</text:p></table:table-cell>
+      </table:table-row>
+    </table:table>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Recommandation :</text:span> Raspberry Pi 5 (16 Go RAM) + SSD pour un usage local/réseau interne.
+    </text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.2. Installer les dépendances (Ubuntu/Debian)</text:h>
+    <text:p text:style-name="Code">sudo apt update && sudo apt upgrade -y</text:p>
+    <text:p text:style-name="Code">sudo apt install -y python3 python3-pip python3-venv git nginx</text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Note :</text:span> Pour NVIDIA GPU : <text:span text:style-name="Code">sudo apt install -y nvidia-cuda-toolkit</text:span>
+    </text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.3. Cloner et configurer RITA Vision</text:h>
+    <text:p text:style-name="Code">cd /opt</text:p>
+    <text:p text:style-name="Code">sudo git clone https://github.com/votre-repo/RITA_Vision_V3_MISTRAL.git</text:p>
+    <text:p text:style-name="Code">cd RITA_Vision_V3_MISTRAL</text:p>
+    <text:p text:style-name="Code">python3 -m venv venv</text:p>
+    <text:p text:style-name="Code">source venv/bin/activate</text:p>
+    <text:p text:style-name="Code">pip install -r requirements.txt -r requirements_florence.txt</text:p>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier .env :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">RITA_API_AUTH_ENABLED=1</text:p>
+    <text:p text:style-name="Code">RITA_API_KEY=votre_clé_sécurisée</text:p>
+    <text:p text:style-name="Code">VISION_ENGINE=florence</text:p>
+    <text:p text:style-name="Code">OCR_ENGINE=paddle</text:p>
+    <text:p text:style-name="Code">RITA_RATE_LIMIT=120</text:p>
+    <text:p text:style-name="Code">RITA_LOG_ACCESS=1</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.4. Générer la base tarifaire</text:h>
+    <text:p text:style-name="Code">python tools/import_taric.py</text:p>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Note :</text:span> Cette commande génère les fichiers nécessaires dans <text:span text:style-name="Code">data/tariff/</text:span>
+    </text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.5. Configurer Gunicorn + Nginx</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier de service systemd :</text:span> <text:span text:style-name="Code">/etc/systemd/system/rita.service</text:span>
+    </text:p>
+    <text:p text:style-name="Code">[Unit]</text:p>
+    <text:p text:style-name="Code">Description=RITA Vision API Server</text:p>
+    <text:p text:style-name="Code">After=network.target</text:p>
+    <text:p text:style-name="Code"/>
+    <text:p text:style-name="Code">[Service]</text:p>
+    <text:p text:style-name="Code">User=rita</text:p>
+    <text:p text:style-name="Code">WorkingDirectory=/opt/RITA_Vision_V3_MISTRAL</text:p>
+    <text:p text:style-name="Code">Environment="PATH=/opt/RITA_Vision_V3_MISTRAL/venv/bin"</text:p>
+    <text:p text:style-name="Code">ExecStart=/opt/RITA_Vision_V3_MISTRAL/venv/bin/gunicorn -w 4 -k uvicorn.workers.UvicornWorker server.main:app --bind 0.0.0.0:8000</text:p>
+    <text:p text:style-name="Code">Restart=always</text:p>
+    <text:p text:style-name="Code"/>
+    <text:p text:style-name="Code">[Install]</text:p>
+    <text:p text:style-name="Code">WantedBy=multi-user.target</text:p>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Commandes :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">sudo systemctl daemon-reload</text:p>
+    <text:p text:style-name="Code">sudo systemctl enable rita</text:p>
+    <text:p text:style-name="Code">sudo systemctl start rita</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.6. Configurer Nginx</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier :</text:span> <text:span text:style-name="Code">/etc/nginx/sites-available/rita</text:span>
+    </text:p>
+    <text:p text:style-name="Code">server {
+    listen 80;
+    server_name rita.votre-domaine.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name rita.votre-domaine.com;
+    
+    ssl_certificate /etc/letsencrypt/live/rita.votre-domaine.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rita.votre-domaine.com/privkey.pem;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    
+    client_max_body_size 20M;
+}</text:p>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Activer Nginx :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">sudo ln -s /etc/nginx/sites-available/rita /etc/nginx/sites-enabled/</text:p>
+    <text:p text:style-name="Code">sudo nginx -t</text:p>
+    <text:p text:style-name="Code">sudo systemctl restart nginx</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.7. Configurer HTTPS avec Let's Encrypt</text:h>
+    <text:p text:style-name="Code">sudo apt install -y certbot python3-certbot-nginx</text:p>
+    <text:p text:style-name="Code">sudo certbot --nginx -d rita.votre-domaine.com</text:p>
+    <text:p text:style-name="Code">sudo certbot renew --dry-run</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.8. Démarrer PaddleOCR Service</text:h>
+    <text:p text:style-name="P3">
+      Dans un <text:span text:style-name="Code">screen</text:span> ou <text:span text:style-name="Code">tmux</text:span> :
+    </text:p>
+    <text:p text:style-name="Code">screen -S paddle_ocr</text:p>
+    <text:p text:style-name="Code">source /opt/RITA_Vision_V3_MISTRAL/venv/bin/activate</text:p>
+    <text:p text:style-name="Code">cd /opt/RITA_Vision_V3_MISTRAL</text:p>
+    <text:p text:style-name="Code">python tools/paddle_ocr_service.py</text:p>
+    <text:p text:style-name="Code"># Ctrl+A, D pour détacher</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">1.9. Vérifier le déploiement</text:h>
+    <text:p text:style-name="Code">curl http://localhost:8000/health</text:p>
+    <text:p text:style-name="Code">curl https://rita.votre-domaine.com/health</text:p>
+    <text:p text:style-name="Code">curl http://localhost:8010/health  # PaddleOCR</text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">3.4. Configuration Complète</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier .env complet :</text:span>
+    </text:p>
+    <text:p text:style-name="Code"># --- Recherche web ---
+SEARXNG_URL=http://127.0.0.1:8080
+
+# --- Moteurs interchangeables ---
+VISION_ENGINE=florence
+OCR_ENGINE=paddle
+TEXT_LLM_PROVIDER=ollama
+
+# --- Sécurité (V3.9.0) ---
+RITA_API_AUTH_ENABLED=1
+RITA_API_KEY=votre_clé_sécurisée
+RITA_RATE_LIMIT=120
+RITA_LOG_ACCESS=1
+RITA_LOG_DIR=/var/log/rita
+
+# --- Persistance ---
+RITA_DB_PATH=/var/lib/rita/rita.sqlite
+MAX_UPLOAD_MB=15</text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">3.5. Exemple de Code</text:h>
+    <text:h text:style-name="Heading3" text:outline-level="3">Application Flutter</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier pubspec.yaml :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">name: rita_mobile
+description: Application mobile pour RITA Vision
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^0.13.5
+  image_picker: ^0.8.7
+  camera: ^0.10.0+1
+  permission_handler: ^10.4.0</text:p>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier main.dart (extraits) :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">// Prise de photo
+final XFile? image = await _picker.pickImage(
+  source: ImageSource.camera,
+);
+
+// Envoi à l'API
+var request = http.MultipartRequest('POST', Uri.parse(apiUrl));
+request.headers['X-API-Key'] = apiKey;
+request.files.add(await http.MultipartFile.fromPath('image', image.path));
+var response = await request.send();
+
+// Affichage du résultat
+if (response.statusCode == 200) {
+  var result = jsonDecode(await response.stream.bytesToString());
+  displayResult(result);
+}</text:p>
+    
+    <text:h text:style-name="Heading3" text:outline-level="3">Version Web (PWA)</text:h>
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Fichier index.html (extraits) :</text:span>
+    </text:p>
+    <text:p text:style-name="Code">&lt;input type="file" accept="image/*" capture="camera" onchange="analyze()"&gt;
+&lt;script&gt;
+async function analyze() {
+  const formData = new FormData();
+  formData.append('image', file);
+  const response = await fetch(apiUrl, {
+    method: 'POST',
+    headers: {'X-API-Key': apiKey},
+    body: formData
+  });
+  const result = await response.json();
+  displayResult(result);
+}
+&lt;/script&gt;</text:p>
+    
+    <text:h text:style-name="Heading1" text:outline-level="1">4. Comparatif des Solutions</text:h>
+    
+    <table:table table:name="TableauComparatif" table:style-name="Tableau">
+      <table:table-column table:style-name="Tableau" table:number-columns-repeated="7"/>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Critère</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sol. 1</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sol. 2</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sol. 3</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sol. 4</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Meilleure</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Complexité</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⭐⭐</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⭐</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⭐⭐⭐⭐</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⭐⭐⭐</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Coût</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">€</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">€€€</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">€</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Gratuit</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Performance</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚡⚡⚡⚡⚡</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚡⚡⚡</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚡⚡</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">⚡</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Sécurité</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">🔒🔒🔒</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">🔒🔒</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">🔒🔒🔒</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">🔒</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1 & 3</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Hors ligne</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">❌</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">❌</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 3 & 4</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Évolutivité</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">📈📈📈</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">📈📈</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">📈</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">📈</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Temps dev.</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">7h</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">16h</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">32h</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">2h</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">✅ Sol. 1</text:p></table:table-cell>
+      </table:table-row>
+    </table:table>
+    
+    <text:p text:style-name="P3">
+      <text:span text:style-name="T1">Vainqueur :</text:span> Solution 1 avec 9.5/10
+    </text:p>
+    
+    <text:h text:style-name="Heading1" text:outline-level="1">5. Checklist de Déploiement</text:h>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">✅ Avant le déploiement</text:h>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Serveur prêt (OS installé, accès SSH)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Python 3.10+ et dépendances installées</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">RITA Vision cloné et configuré</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Base tarifaire générée (python tools/import_taric.py)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Sécurité configurée (.env avec RITA_API_AUTH_ENABLED=1)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Gunicorn + Nginx configurés</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">HTTPS configuré (Let's Encrypt)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">PaddleOCR service démarré</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Tests de santé réussis (curl http://localhost:8000/health)</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">✅ Après le déploiement</text:h>
+    <text:list>
+      <text:list-item><text:p text:style-name="P3">Application mobile développée et testée</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Logs vérifiés (/var/log/rita/access.log)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Rate limiting testé (60 requêtes/min)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Authentification testée (401/403/200)</text:p></text:list-item>
+      <text:list-item><text:p text:style-name="P3">Analyse complète testée depuis le mobile</text:p></text:list-item>
+    </text:list>
+    
+    <text:h text:style-name="Heading1" text:outline-level="1">6. Annexes</text:h>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">6.1. Générer une clé API sécurisée</text:h>
+    <text:p text:style-name="Code"># Linux/macOS
+openssl rand -hex 32
+
+# Windows (PowerShell)
+-join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | % {[char]$_})</text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">6.2. Commandes utiles</text:h>
+    <text:p text:style-name="Code"># Redémarrer les services
+sudo systemctl restart rita nginx
+
+# Voir les logs
+sudo tail -f /var/log/rita/access.log
+sudo journalctl -u rita -f
+
+# Tester l'API
+curl -v https://rita.votre-domaine.com/health
+curl -H "X-API-Key: votre_clé" -F "image=@test.jpg" https://rita.votre-domaine.com/api/v1/analysis</text:p>
+    
+    <text:h text:style-name="Heading2" text:outline-level="2">6.3. Dépannage</text:h>
+    
+    <table:table table:name="TableauDepannage" table:style-name="Tableau">
+      <table:table-column table:style-name="Tableau" table:number-columns-repeated="3"/>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Problème</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Cause</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Solution</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">API ne répond pas</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Gunicorn non démarré</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">sudo systemctl status rita</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">502 Bad Gateway</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Nginx mal configuré</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">sudo nginx -t</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">401 Unauthorized</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Clé API manquante</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Vérifier RITA_API_KEY</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">403 Forbidden</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Clé API invalide</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Régénérer la clé</text:p></table:table-cell>
+      </table:table-row>
+      <table:table-row>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">429 Too Many Requests</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Rate limit dépassé</text:p></table:table-cell>
+        <table:table-cell table:style-name="TableauCellule"><text:p text:style-name="P3">Attendre ou augmenter RITA_RATE_LIMIT</text:p></table:table-cell>
+      </table:table-row>
+    </table:table>
+    
+    <text:p text:style-name="P3"/>
+    <text:p text:style-name="P3"/>---
+    <text:p text:style-name="P3"><text:span text:style-name="T2">Document généré par Mistral Vibe — V3.9.0 — 29/10/2026</text:span></text:p>
+    <text:p text:style-name="P3"><text:span text:style-name="T2">Pour toute question : consultez le README.md ou le CHANGELOG_V3_9_0.md</text:span></text:p>
+  </office:text>
+</office:body>
+</office:document-content>

@@ -1,0 +1,28 @@
+# Flutter/Dart/Pub related
+**/android/**
+**/ios/**
+**/build/**
+**/lib/**.dart_tool/**
+**/.dart_tool/**
+**//flutter_export_environment.sh
+**/packages/**
+**/pubspec.lock
+
+# IDE related
+.idea/**
+*.iml
+.vscode/**
+*.swp
+*~
+
+# OS related
+.DS_Store
+Thumbs.db
+
+# Local env files
+.env
+.env.local
+*.local
+
+# Logs
+*.log

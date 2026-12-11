@@ -1,0 +1,55 @@
+RITA Vision - Guide d'Utilisation Mobile
+==========================================
+
+Ce dossier contient la documentation pour déployer RITA Vision sur mobile.
+
+FICHIERS:
+--------
+1. RITA_Vision_Mobile_Guide.md  - Guide complet avec toutes les solutions
+
+COMMENT OUVRIR AVEC LIBREOFFICE:
+-------------------------------
+
+Option 1 (Recommandée) - Importer le Markdown:
+1. Ouvrez LibreOffice Writer
+2. Allez dans: Fichier -> Ouvrir
+3. Sélectionnez: RITA_Vision_Mobile_Guide.md
+4. LibreOffice ouvrira le fichier et le convertira automatiquement
+
+Option 2 - Convertir en .odt:
+1. Ouvrez le fichier .md dans LibreOffice
+2. Allez dans: Fichier -> Enregistrer sous
+3. Choisissez: Format ODF Text Document (.odt)
+4. Cliquez sur Enregistrer
+
+Option 3 - Utiliser Pandoc (si installé):
+1. Installez pandoc: https://pandoc.org/installing.html
+2. Exécutez: pandoc RITA_Vision_Mobile_Guide.md -o RITA_Vision_Mobile_Guide.odt
+
+CONTENU DU GUIDE:
+----------------
+- Contexte et objectifs
+- 4 solutions pour utiliser RITA Vision sur mobile:
+  * Solution 1: Application Mobile + API Centrale (RECOMMANDÉE)
+  * Solution 2: API Mistral uniquement
+  * Solution 3: Application Mobile avec ONNX
+  * Solution 4: Termux sur Android
+- Solution choisie (Solution 1) avec:
+  * Architecture détaillée
+  * Étapes de déploiement complètes
+  * Configuration .env
+  * Exemples de code (Flutter + PWA)
+- Comparatif des solutions
+- Checklist de déploiement
+- Annexes (dépannage, commandes utiles)
+
+POUR COMMENCER:
+--------------
+1. Lisez RITA_Vision_Mobile_Guide.md
+2. Choisissez la Solution 1 (recommandée)
+3. Suivez les étapes de déploiement
+4. Développez l'application mobile (Flutter ou PWA)
+
+AUTEUR: Mistral Vibe
+VERSION: V3.9.0
+DATE: 29 octobre 2026
