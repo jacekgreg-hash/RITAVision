@@ -3,7 +3,7 @@ import os
 import sys
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 load_dotenv()  # Charge .env
@@ -72,9 +72,13 @@ from server.security.auth import AUTH_ENABLED
 from server.security.auth_middleware import AuthMiddleware
 from server.security.logging import AccessLogMiddleware
 from server.security.middleware import SecurityHeadersMiddleware
+from server.security.metrics import MetricsMiddleware, metrics_actives, reponse_metrics
 
 # Utiliser app.middleware('http') pour ajouter des middlewares simples
-# Ordre : headers de sécurité -> rate_limit -> auth -> logging (le premier ajouté est le plus externe)
+# Ordre : métriques -> headers de sécurité -> rate_limit -> auth -> logging
+# (le premier ajouté est le plus externe). Les métriques sont les plus
+# extérieures pour compter aussi les 429 et les 401/403 produits en amont.
+app.middleware('http')(MetricsMiddleware())
 app.middleware('http')(SecurityHeadersMiddleware())
 app.middleware('http')(RateLimitMiddleware())
 if AUTH_ENABLED:
@@ -82,3 +86,13 @@ if AUTH_ENABLED:
 app.middleware('http')(AccessLogMiddleware())
 
 app.include_router(router)
+
+
+# V3.10.6 : métriques Prometheus pour l'exploitation (rate limiting, durées,
+# posture de sécurité). Non public : quand l'authentification est active, le
+# scrape doit fournir X-API-Key comme n'importe quel autre endpoint.
+@app.get('/metrics', include_in_schema=False)
+def metrics():
+    if not metrics_actives():
+        raise HTTPException(status_code=404, detail='Métriques désactivées (RITA_METRICS=0).')
+    return reponse_metrics()

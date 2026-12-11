@@ -3,7 +3,7 @@
 Implémentation simple et légère (stdib uniquement) :
 - Limite configurable par IP (RITA_RATE_LIMIT, défaut 60 requêtes/minute) ;
 - Fenêtre glissante pour une précision optimale ;
-- Liste blanche pour /health et /docs ;
+- Liste blanche pour /health, /docs et /metrics (scrape Prometheus) ;
 - Retourne HTTP 429 avec en-tête Retry-After.
 
 À activer avant toute exposition publique (mentionné dans V2.14, V3.2, V3.6,
@@ -27,7 +27,7 @@ _requests = defaultdict(list)
 _lock = Lock()
 
 # Endpoints exclus (pas de rate limiting)
-EXCLUDED_PATHS = {'/health', '/api/v1/health', '/docs', '/openapi.json'}
+EXCLUDED_PATHS = {'/health', '/api/v1/health', '/docs', '/openapi.json', '/metrics'}
 
 
 def is_excluded(path: str) -> bool:

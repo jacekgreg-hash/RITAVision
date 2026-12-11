@@ -101,7 +101,9 @@ vérification image), en-têtes de sécurité HTTP sur chaque réponse
 (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
 `Content-Security-Policy: default-src 'none'`, `Permissions-Policy`, HSTS en HTTPS),
 garde-fou au démarrage si l'API écoute hors localhost sans auth, `.env*` jamais
-commités.
+commités, métriques Prometheus sur `/metrics` (compteurs, durées et posture de
+sécurité — sans dépendance supplémentaire, désactivables par `RITA_METRICS=0`,
+non publiques quand l'authentification est active).
 
 **Pour la production**, dans `.env.local` :
 ```
