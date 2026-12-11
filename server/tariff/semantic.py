@@ -25,6 +25,12 @@ _ENABLED = os.getenv('RITA_SEMANTIC', '1').lower() not in ('0', 'false', 'no')
 SEM_WEIGHT = float(os.getenv('RITA_SEMANTIC_WEIGHT', '100.0'))  # poids du bonus sémantique (score final = lexical + 100*similarité)
 SEM_TOPK = int(os.getenv('RITA_SEMANTIC_TOPK', '40'))          # nb de positions retenues
 SEM_MIN_SIM = float(os.getenv('RITA_SEMANTIC_MIN_SIM', '0.45'))  # seuil de similarité cosinus
+# Apport maximal du sémantique, en fraction du meilleur score lexical. Le
+# rerank doit DÉPARTAGER des candidats proches, pas renverser un écart lexical :
+# sur « lunettes de soleil », la position « Montures de lunettes » obtenait 0,73
+# de similarité contre 0,41 pour « Lunettes (...) », soit +7 points qui
+# faisaient passer les montures devant les lunettes elles-mêmes.
+BANDE_SEMANTIQUE = 0.05
 
 _state: dict = {}
 
@@ -112,6 +118,8 @@ def rerank_semantique(textes: list[str], codes: list[dict], scores: dict,
         q = _load_model().encode([query], normalize_embeddings=True)[0]
         # top lexical
         top = sorted(scores.items(), key=lambda kv: -kv[1]['score'])[:top_m]
+        # Plafond de l'apport sémantique : une fraction du meilleur score lexical.
+        plafond = BANDE_SEMANTIQUE * max((s['score'] for s in scores.values()), default=0.0)
         out = dict(scores)
         for i, s in top:
             p = codes[i].get('position') or ''
@@ -121,7 +129,8 @@ def rerank_semantique(textes: list[str], codes: list[dict], scores: dict,
             sim = float(mat[r] @ q)
             if sim >= SEM_MIN_SIM:
                 t = out.setdefault(i, {'score': 0.0, 'raisons': set()})
-                t['score'] += SEM_WEIGHT * 0.1 * sim  # 10*sim max : réordonne, ne domine pas
+                # Apport borné : réordonne les candidats proches, ne domine pas.
+                t['score'] += min(SEM_WEIGHT * 0.1 * sim, plafond)
                 t['raisons'].add(f'similarité sémantique position « {p[:60]} » ({sim:.2f})')
         return out
     except Exception:

@@ -123,10 +123,18 @@ MATIERES = {
     'caoutchouc', 'verre', 'aluminium', 'cuivre', 'fonte', 'ceramique', 'porcelaine', 'carton',
     'papier', 'or', 'argent', 'bronze', 'laiton', 'zinc', 'titane', 'nylon', 'polyester', 'coton',
     'laine', 'soie', 'velours', 'daim', 'suede',
+    # V3.10.9 : « quartz » est une matière (2506), pas une marchandise d'horlogerie :
+    # sans cette entrée, « montre-bracelet à quartz » remontait le quartz brut.
+    'quartz',
 }
 
 # Longueur minimale d'un mot indexé/recherché (évite le bruit OCR).
 LONGUEUR_MIN = 3
+
+# Mots qui sont une MARCHANDISE en tête de nature et un mot de légende ailleurs
+# (« la photo montre un objet »). Ils restent hors vocabulaire partout, sauf
+# s'ils ouvrent le texte de nature : « montre » y désigne alors l'objet.
+MOTS_NATURE_AMBIGUS = {'montre'}
 # Confiance maximale d'un candidat issu de la recherche (preuve faible, §29).
 CONFIANCE_MAX = 0.60
 # Bonus quand le mot apparaît dans la position tarifaire (fragment HS4, le
@@ -139,13 +147,26 @@ BONUS_POSITION = 3.0
 
 
 def _normalise(mot: str) -> str:
-    """Minuscules sans accents ; pluriel français simplifié (chaussures->chaussure)."""
+    """Minuscules sans accents ; pluriel français simplifié (chaussures->chaussure).
+
+    Le pluriel est retiré sur chaque segment d'un composé à trait d'union : les
+    désignations officielles disent « Montres-bracelets », l'analyse dit
+    « montre-bracelet » — sans cela, le mot ne correspondait jamais
+    (« montres-bracelet » restait tel quel).
+    """
     m = unicodedata.normalize('NFD', mot.strip().lower())
     m = ''.join(c for c in m if unicodedata.category(c) != 'Mn')
     m = re.sub(r'[^a-z0-9-]', '', m)
-    if len(m) > LONGUEUR_MIN and (m.endswith('s') or m.endswith('x')):
-        m = m[:-1]
-    return m
+    if '-' in m:
+        return '-'.join(_singulier(segment) for segment in m.split('-') if segment)
+    return _singulier(m)
+
+
+def _singulier(mot: str) -> str:
+    """Retire un « s » ou « x » final de pluriel (garde les mots courts intacts)."""
+    if len(mot) > LONGUEUR_MIN and (mot.endswith('s') or mot.endswith('x')):
+        return mot[:-1]
+    return mot
 
 
 def _vocabulaire(texte: str) -> list[str]:
@@ -515,6 +536,11 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
     if garde is not None:
         return garde
     nature_mots = _vocabulaire(textes[0]) if textes else []
+    if not nature_mots and textes:
+        # Nature d'un seul mot ambigu (« montre ») : en tête, c'est l'objet.
+        premier = str(textes[0]).split()[:1]
+        if premier and _normalise(premier[0]) in MOTS_NATURE_AMBIGUS:
+            nature_mots = [_normalise(premier[0])]
     head_ok, head_pos, head_pos_multi = _analyser_nom_tete(nature_mots, codes, index, index_position)
     scores, position_only = _scorer_lexical(
         textes, codes, index, index_position, nature_mots, head_ok, head_pos, head_pos_multi)
