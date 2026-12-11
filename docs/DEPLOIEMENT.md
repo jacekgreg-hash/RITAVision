@@ -93,7 +93,9 @@ fichier compose ne contient que SearXNG et Prometheus (images officielles).
 ## 4. Reverse proxy et TLS
 
 `deploy/nginx/rita.conf` fournit un serveur TLS complet. À adapter :
-`server_name`, chemins de certificats, adresse de l'API.
+`server_name`, chemins de certificats, adresse de l'API. Le fichier est validé
+par `nginx -t` (nginx 1.31.11, certificats auto-signés) : le test passe, mais
+il ne dispense pas de le refaire après vos remplacements.
 
 ```
 sudo cp deploy/nginx/rita.conf /etc/nginx/sites-available/rita
@@ -134,6 +136,15 @@ transmet la clé en paramètre (`params.api_key`), Prometheus ne sachant pas
 envoyer d'en-tête personnalisé en scrape. `deploy/observabilite/alertes.yml`
 couvre : API injoignable, **instance sans authentification**, 429 en hausse,
 échecs 401/403, plus de 5 % de 5xx, analyses au-delà de 25 s en moyenne.
+Les deux fichiers sont validés par `promtool check config` (promtool 3.17.0,
+6 règles lues) ; à revérifier après adaptation. Pour rejouer le contrôle sans
+installer promtool :
+
+```
+cd deploy/observabilite
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/etc/prometheus:ro" \
+  prom/prometheus:latest promtool check config /etc/prometheus/prometheus.yml
+```
 
 ## 6. Sauvegardes
 
