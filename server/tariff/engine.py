@@ -23,6 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from server.tariff.search import rechercher
+from server.tariff.profondeur import plafonner
 from server.tariff.rti import conforter
 from server.tariff.lexique import DESCRIPTEURS
 
@@ -138,7 +139,9 @@ def _detect_discriminator(family_key: str, texts: list[str]) -> str | None:
 # le chapitre concerné — inutile de chercher dans toute la nomenclature.
 # Chaque entrée : (codes CN8 prioritaires, désignation courte).
 _OBJETS_VERS_CODES = {
-    'lunettes de soleil': ['9003', '9004'],
+    # 9003 = montures et parties, 9004 = lunettes elles-memes : une paire de
+    # solaires releve de 9004 (V3.10.12 — "Ray-Ban Aviator" sortait en 9003).
+    'lunettes de soleil': ['9004'],
     'casque de protection': ['6506', '6707'],
     'casque audio': ['8518'],
     'enceinte acoustique': ['851822', '851830'],
@@ -188,7 +191,31 @@ _OBJETS_VERS_CODES = {
     't-shirt': ['6109'],
     'lampe': ['9405'],
     'couteau': ['8211', '8208'],
+    # Sieges : 9401 et non 9403 « autres meubles » (V3.10.12 — un fauteuil
+    # IKEA sortait en "autres meubles en metal").
+    'fauteuil': ['9401'], 'chaise': ['9401'], 'canape': ['9401'], 'siège': ['9401'],
 }
+
+
+# Natures trop vagues pour désigner un chapitre : l'étiquette lue par OCR peut
+# les préciser (« # PERCEUSE », « # ENCEINTE ») — c'est une preuve, pas une
+# supposition (banc 20 photos : un outil sortait en 8207, outils de forage).
+_NATURES_GENERIQUES = {'outil', 'objet', 'appareil', 'marchandise', 'produit', 'article', 'bien'}
+
+
+def _nature_depuis_ocr(ocr_text: list | None, nature: str) -> str:
+    """Précise une nature vide ou générique avec un objet nommé sur l'étiquette."""
+    if nature and nature not in _NATURES_GENERIQUES:
+        return nature
+    texte = ' '.join(str(t) for t in (ocr_text or [])).lower()
+    if not texte.strip():
+        return nature
+    for cle in _OBJETS_VERS_CODES:
+        if re.search(rf'\b{re.escape(cle)}\b', texte):
+            return cle
+        if re.search(rf'\b{re.escape(cle.split()[0])}\b', texte):
+            return cle
+    return nature
 
 
 def propose_classement(produit: dict, caption: str = '', ocr_text: list | None = None) -> dict:
@@ -198,6 +225,7 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
     caracteristiques...) + les preuves texte (légende, OCR)."""
     base = load_base()
     nature = str((produit or {}).get('objet') or '').strip().lower()
+    nature = _nature_depuis_ocr(ocr_text, nature)
     family_key, family = _family_for(nature)
     # Désambiguïsation contextuelle (légende + OCR), calculée AVANT la famille :
     # elle prime sur le mapping par famille quand elle s'applique.
@@ -214,12 +242,14 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         codes_prio = ['851713']
     elif nature in _OBJETS_VERS_CODES:
         codes_prio = list(_OBJETS_VERS_CODES[nature])
-        # « raquette » : tennis de table/ping-pong -> 9506 11 ; tennis -> 9506 61.
+        # « raquette » : tennis de table/ping-pong -> 9506 11 ; raquette de
+        # tennis -> 9506 51 (9506 61, c'est la BALLE de tennis — confusion
+        # corrigée en V3.10.12 : « raquette Wilson » remontait « Balles de tennis »).
         if nature == 'raquette':
             if any(w in contexte for w in ('ping-pong', 'ping pong', 'tennis de table', 'table tennis', 'bakelite', 'bakélite')):
                 codes_prio = ['950611']
             elif any(w in contexte for w in ('tennis', 'wilson', 'babolat', 'head')):
-                codes_prio = ['950661']
+                codes_prio = ['950651']
         # « sac à dos » -> 4202 92 (sacs à dos), pas 4202 11 (sacs à main).
         if nature in ('sac', 'valise') and any(w in contexte for w in ('à dos', 'a dos', 'backpack', 'sac à dos')):
             codes_prio = ['420292']
@@ -266,26 +296,48 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         # V3.9.3 : mapping direct vers des codes TARIC prioritaires (déterministe,
         # sans faux positifs) — il prime même quand une famille existe, car la
         # désambiguïsation contextuelle (codes_prio) a été calculée avant.
-        from server.tariff.search import _index
+        # V3.10.12 : le mapping délimite le CHAMP, il ne décide plus de l'ordre.
+        # Trier les codes du champ par ordre alphabétique proposait le premier
+        # venu (« ballon » -> 9506 11 10 « Skis de fond ») ; c'est le scoring par
+        # désignation du moteur qui ordonne désormais à l'intérieur du champ.
+        from server.tariff.search import _index, rechercher_dans
         codes_db, _, _ = _index()
-        candidats_directs = []
-        for c in codes_db:
-            if any(c['code10'].startswith(p) for p in codes_prio):
-                candidats_directs.append({
-                    'code': c['code'], 'code10': c['code10'],
-                    'designation': c['designation'],
-                    'confiance': 0.70,
-                    'raisons': [f'objet détecté « {nature} » -> chapitre {codes_prio[0]}'],
-                    'taux_indicatif_droits': f"{c['taux_pays_tiers']:.3f}" if c['taux_pays_tiers'] is not None else None,
-                    'statut': 'propose',
-                })
+        trouve = rechercher_dans([nature, caption] + list(ocr_text or []), codes_prio, limite=5)
+        candidats_directs = trouve.get('candidats') or []
         if candidats_directs:
+            for c in candidats_directs:
+                c['raisons'] = list(c.get('raisons') or []) + [
+                    f'objet détecté « {nature} » -> chapitre {codes_prio[0]}']
+        else:
+            # Aucun mot des preuves ne rencontre le champ : on garde la liste du
+            # champ (le mapping reste une preuve) sans prétendre à un ordre.
+            for c in codes_db:
+                if any(c['code10'].startswith(p) for p in codes_prio):
+                    candidats_directs.append({
+                        'code': c['code'], 'code10': c['code10'],
+                        'designation': c['designation'],
+                        'confiance': 0.70,
+                        'raisons': [f'objet détecté « {nature} » -> chapitre {codes_prio[0]}'],
+                        'taux_indicatif_droits': f"{c['taux_pays_tiers']:.3f}" if c['taux_pays_tiers'] is not None else None,
+                        'statut': 'propose',
+                    })
             candidats_directs.sort(key=lambda x: (-x['confiance'], x['code']))
+        if candidats_directs:
+            preuves = [nature, caption] + list(ocr_text or []) + [
+                str(produit.get('caracteristiques') or ''),
+                str(produit.get('matiere_composition') or ''),
+                str(produit.get('usage_fonction') or '')]
+            # V3.10.12 : même garde-fou de profondeur que sur la recherche par
+            # désignation — un code TARIC dont la clause terminale (origine,
+            # destination, procédé, matière) n'est pas attestée n'est pas
+            # proposé ; la position l'est à sa place.
+            candidats_directs, questions_profondeur = plafonner(candidats_directs, preuves)
             result['statut'] = 'candidats_a_departager'
             result['candidats'] = candidats_directs[:5]
             result['famille'] = nature
             result['raison'] = f'objet détecté « {nature} », chapitre tarifaire {codes_prio[0]}'
-            conforter(result['candidats'], [nature, caption] + list(ocr_text or []))
+            result['questions'] = questions_profondeur
+            conforter(result['candidats'], preuves)
             return result
     if not family:
         # Aucune famille codée ne correspond : essai par désignation dans la
@@ -310,13 +362,19 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
         recherche = rechercher(texts)
         if recherche['candidats']:
             result['statut'] = 'candidats_a_departager'
-            result['candidats'] = recherche['candidats']
+            # V3.10.12 : la recherche par désignation propose des codes CN8/TARIC
+            # dont la fraction terminale dépend souvent d'un critère absent des
+            # preuves (« destinés à des aéronefs civils »). On ne descend que si
+            # le critère est attesté, sinon la proposition reste la position.
+            candidats, questions_profondeur = plafonner(
+                recherche['candidats'], texts, recherche.get('source', ''))
+            result['candidats'] = candidats
             result['recherche'] = recherche.get('source', 'designation')
             conforter(result['candidats'], texts)
             result['questions'] = [{'champ': 'nature',
                                    'question': 'Quelle est la nature précise de la marchandise ?',
                                    'impact': "confirme ou écarte les positions trouvées par recherche "
-                                             'de désignation dans la nomenclature officielle'}]
+                                             'de désignation dans la nomenclature officielle'}] + questions_profondeur
             result['informations_manquantes'] = ['nature précise de la marchandise '
                                                  '(candidats issus d\'une recherche par désignation)']
         else:

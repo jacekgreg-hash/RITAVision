@@ -33,7 +33,17 @@ fusion de preuves via `/api/v1/sources-tarifaires/preuves` et le paramètre
 
 Les positions candidates ne sont pas calculées par la couche : elles viennent de
 la recherche par désignation du moteur tarifaire (`server/tariff/search.py`, seule
-implémentation du scoring). La base des sources contrôle ensuite que chaque code
+implémentation du scoring). Le mapping objet -> chapitre ne fixe que le champ
+exploré ; l'ordre des codes dans ce champ vient du même scoring
+(`rechercher_dans`).
+
+Un garde-fou de profondeur (`server/tariff/profondeur.py`) empêche de proposer un
+code dont la fraction terminale repose sur un critère que la photo ne porte pas
+— origine (« du Sri Lanka ou de la Tunisie »), destination (« destinés à des
+aéronefs civils »), procédé (« faits à la main »), matière, ou aucune attestation
+du tout. La proposition est alors ramenée au générique de la sous-position ou à
+la position, avec les subdivisions rencontrées sous `subdivisions` et une
+question par critère à trancher. La base des sources contrôle ensuite que chaque code
 proposé existe et est applicable à la date d'opération, et apporte ce que le
 moteur ignore : notes explicatives datées, RTC et mesures.
 

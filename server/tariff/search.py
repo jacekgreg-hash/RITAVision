@@ -519,6 +519,53 @@ def _en_candidats(tries, codes, limite) -> dict:
     return {'statut': 'candidats', 'source': 'designation', 'candidats': candidats}
 
 
+def _pipeline(textes: list[str], limite: int, prefixes: list[str] | None = None) -> dict:
+    """Pipeline de recherche par désignation, éventuellement borné à des préfixes.
+
+    `prefixes` restreint le CHAMP des codes examinés (chapitre ou position déjà
+    identifiés par la nature détectée) sans changer le scoring : c'est le même
+    moteur qui ordonne, il ne cherche pas ailleurs.
+    """
+    codes, index, index_position = _index()
+    # La garde §11 protège la recherche OUVERTE. Sur un champ déjà délimité par
+    # un mapping déterministe, elle renverrait des codes hors champ : le champ
+    # reste la décision de l'appelant.
+    if not prefixes:
+        garde = _garde_nature(textes, codes, index, limite)
+        if garde is not None:
+            return garde
+    nature_mots = _vocabulaire(textes[0]) if textes else []
+    if not nature_mots and textes:
+        # Nature d'un seul mot ambigu (« montre ») : en tête, c'est l'objet.
+        premier = str(textes[0]).split()[:1]
+        if premier and _normalise(premier[0]) in MOTS_NATURE_AMBIGUS:
+            nature_mots = [_normalise(premier[0])]
+    head_ok, head_pos, head_pos_multi = _analyser_nom_tete(nature_mots, codes, index, index_position)
+    scores, position_only = _scorer_lexical(
+        textes, codes, index, index_position, nature_mots, head_ok, head_pos, head_pos_multi)
+    if prefixes:
+        champ = {i for i, c in enumerate(codes)
+                 if any(c['code10'].startswith(p) for p in prefixes)}
+        scores = {i: s for i, s in scores.items() if i in champ}
+        position_only = {i: s for i, s in position_only.items() if i in champ}
+    if not scores:
+        return {'statut': 'aucun_resultat', 'candidats': []}
+    # Étape 5 : rerank sémantique local — optionnel, jamais bloquant.
+    try:
+        from server.tariff.semantic import rerank_semantique
+        scores = rerank_semantique(textes, codes, scores)
+    except Exception:
+        import logging
+        logging.getLogger('rita').debug('rerank sémantique indisponible', exc_info=True)
+    tries = _trier_et_gater(scores, position_only, codes, head_ok)
+    if not tries and prefixes:
+        # Le gate chapitre a écarté tout le champ (préfixe hors du chapitre du
+        # nom-tête) : on garde le classement lexical du champ demandé.
+        tries = sorted(scores.items(),
+                       key=lambda kv: (-(kv[1]['score'] + _bonus_cn8(codes[kv[0]])), codes[kv[0]]['code10']))
+    return _en_candidats(tries, codes, limite)
+
+
 def rechercher(textes: list[str], limite: int = 5) -> dict:
     """Recherche par désignation — PIPELINE explicite :
 
@@ -531,27 +578,20 @@ def rechercher(textes: list[str], limite: int = 5) -> dict:
 
     Chaque étape est une fonction testable isolément.
     """
-    codes, index, index_position = _index()
-    garde = _garde_nature(textes, codes, index, limite)
-    if garde is not None:
-        return garde
-    nature_mots = _vocabulaire(textes[0]) if textes else []
-    if not nature_mots and textes:
-        # Nature d'un seul mot ambigu (« montre ») : en tête, c'est l'objet.
-        premier = str(textes[0]).split()[:1]
-        if premier and _normalise(premier[0]) in MOTS_NATURE_AMBIGUS:
-            nature_mots = [_normalise(premier[0])]
-    head_ok, head_pos, head_pos_multi = _analyser_nom_tete(nature_mots, codes, index, index_position)
-    scores, position_only = _scorer_lexical(
-        textes, codes, index, index_position, nature_mots, head_ok, head_pos, head_pos_multi)
-    if not scores:
+    return _pipeline(textes, limite)
+
+
+def rechercher_dans(textes: list[str], prefixes: list[str], limite: int = 5) -> dict:
+    """Recherche par désignation RESTREINTE à des préfixes de codes (CN2/CN4/CN6).
+
+    Sert quand un mapping déterministe a déjà délimité le champ (ex. « marteau »
+    -> chapitre 8205) : le mapping ne doit pas décider de l'ORDRE des codes dans
+    ce champ, sinon le premier code venu est proposé (« ballon » -> 9506 11 10,
+    « Skis de fond »). Le scoring est celui du moteur par désignation.
+
+    Retourne `{'statut': 'aucun_resultat', 'candidats': []}` si aucun mot des
+    textes ne rencontre le champ — l'appelant décide alors de son repli.
+    """
+    if not prefixes:
         return {'statut': 'aucun_resultat', 'candidats': []}
-    # Étape 5 : rerank sémantique local — optionnel, jamais bloquant.
-    try:
-        from server.tariff.semantic import rerank_semantique
-        scores = rerank_semantique(textes, codes, scores)
-    except Exception:
-        import logging
-        logging.getLogger('rita').debug('rerank sémantique indisponible', exc_info=True)
-    tries = _trier_et_gater(scores, position_only, codes, head_ok)
-    return _en_candidats(tries, codes, limite)
+    return _pipeline(textes, limite, prefixes=[str(p) for p in prefixes])

@@ -44,3 +44,6 @@ data/tariff/sem_positions.npz
 
 # Export .odt interrompu (2 octets) — la référence est le guide .md
 docs/RITA_Vision_Mobile_Guide.odt
+
+# Copies datées du rapport du banc de 20 images (mesures ponctuelles)
+data/test_20images/rapport_*.json
