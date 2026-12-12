@@ -150,8 +150,12 @@ _OBJETS_VERS_CODES = {
     'marteau': ['8205'],
     'perceuse': ['8467'],
     'tournevis': ['8205'],
-    'clé': ['8205'],
-    'scie': ['8205'],
+    # V3.10.13 — trois mappings visaient le mauvais chapitre, révélé par l'audit
+    # de cohérence (le champ ne citait jamais l'objet) :
+    # clés de serrage = 8204 ; scies = 8202 ; brosses à dents = 9603 (9608 = stylos).
+    'clé': ['8204'],
+    'clé usb': ['8523'],
+    'scie': ['8202'],
     'outil': ['8205', '8206', '8207'],
     'vélo': ['8712'],
     'trottinette': ['8711'],
@@ -177,7 +181,7 @@ _OBJETS_VERS_CODES = {
     'ampoule': ['8539'],
     'shampoing': ['3305'],
     'jean': ['6203'],
-    'brosse à dents': ['9608'],
+    'brosse à dents': ['9603'],
     'chargeur': ['8504'],
     'télécommande': ['8526'],
     # NB : pas de mapping 'montre' ici — la famille horlogerie gère le
@@ -231,11 +235,24 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
     # elle prime sur le mapping par famille quand elle s'applique.
     contexte = (str(caption or '') + ' ' + ' '.join(str(t) for t in (ocr_text or []))).lower()
     codes_prio = None
+    question_concurrence = None
     # Règles contextuelles prioritaires (s'appliquent même sans mapping direct,
     # pour ne pas court-circuiter les familles qui posent des questions §9/§29) :
-    # « montre » connectée -> 9102 ; « ballon » aérostat -> 8801.
+    # « montre » connectée -> 8517 62 OU 9102 12 ; « ballon » aérostat -> 8801.
     if nature == 'montre' and any(w in contexte for w in ('connectée', 'connectee', 'smart', 'apple watch', 'numérique', 'numerique')):
-        codes_prio = ['9102']
+        # V3.10.13 : une montre connectée n'est pas « une montre » par défaut.
+        # Les avis de classement tranchent sur la fonction de communication :
+        # 8517 62 00 si la montre émet et reçoit des appels sans téléphone,
+        # 9102 12 00 sinon (« ne permettant pas de rappeler le dernier numéro »).
+        # Le mapping précédent choisissait 9102 sans jamais regarder ce critère.
+        codes_prio = ['851762', '910212']
+        question_concurrence = {
+            'champ': 'fonction_communication',
+            'question': "La montre permet-elle d'émettre et de recevoir des appels sans "
+                        "téléphone associé (module de communication autonome) ?",
+            'impact': '8517 62 00 si oui ; 9102 12 00 si la communication est absente ou '
+                      'accessoire (avis de classement sur des montres intelligentes)',
+        }
     elif nature == 'ballon' and any(w in contexte for w in ('aérostat', 'aerostat', 'montgolfière', 'montgolfiere', 'dirigeable', 'ballon dirigeable')):
         codes_prio = ['8801']
     elif nature == 'téléphone' and any(w in contexte for w in ('smartphone', 'mobile', 'iphone', 'android', 'gsm', '4g', '5g', 'cellulaire')):
@@ -292,6 +309,57 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
             }]
             result['raison'] = 'code TARIC du catalogue pour le produit identifié'
             return result
+    if codes_prio and question_concurrence:
+        # Concurrence explicite : deux positions que les preuves ne permettent
+        # pas de départager sont posées à égalité, avec la question qui tranche.
+        # On ne passe pas par le scoring : le code appelé (8517 62) ne cite pas
+        # le mot « montre », il serait écarté du champ faute de correspondance.
+        from server.tariff.search import _index
+        codes_db, _, _ = _index()
+        par_code10 = {c['code10']: c for c in codes_db}
+        candidats_directs = []
+        for prefixe in codes_prio:
+            c = par_code10.get(prefixe.ljust(10, '0')) or next(
+                (x for x in codes_db if x['code10'].startswith(prefixe)), None)
+            if c is None:
+                continue
+            candidats_directs.append({
+                'code': c['code'], 'code10': c['code10'],
+                'designation': c['designation'],
+                'confiance': 0.55,
+                'raisons': [f'position concurrente pour « {nature} » : le critère '
+                            f'« {question_concurrence["champ"]} » n\'est pas observé'],
+                'taux_indicatif_droits': f"{c['taux_pays_tiers']:.3f}" if c['taux_pays_tiers'] is not None else None,
+                'statut': 'propose',
+            })
+        if candidats_directs:
+            preuves = [nature, caption] + list(ocr_text or [])
+            candidats_directs, questions_profondeur = plafonner(candidats_directs, preuves)
+            # Le critère peut être dans les preuves (« appel direct », « eSIM ») :
+            # inutile de poser la question quand la réponse est écrite.
+            communication = any(
+                w in contexte for w in ('appel', 'appels', 'esim', 'carte sim', 'gsm',
+                                        'cellulaire', 'cellular', '4g', '5g'))
+            if communication:
+                for c in candidats_directs:
+                    if c['code10'].startswith('851762'):
+                        c['confiance'] = 0.60
+                        c['raisons'] = list(c.get('raisons') or []) + [
+                            'la montre émet et reçoit des appels de façon autonome (preuves)']
+                    elif c['code10'].startswith('910212'):
+                        c['confiance'] = 0.45
+                candidats_directs.sort(key=lambda c: -float(c.get('confiance') or 0))
+            result['statut'] = 'candidat_dominant' if communication else 'candidats_a_departager'
+            result['candidats'] = candidats_directs[:5]
+            result['famille'] = nature
+            result['raison'] = f'objet détecté « {nature} », deux positions concurrentes'
+            if communication:
+                result['questions'] = questions_profondeur
+            else:
+                result['questions'] = [question_concurrence] + questions_profondeur
+                result['informations_manquantes'] = [question_concurrence['champ']]
+            conforter(result['candidats'], preuves)
+            return result
     if codes_prio:
         # V3.9.3 : mapping direct vers des codes TARIC prioritaires (déterministe,
         # sans faux positifs) — il prime même quand une famille existe, car la
@@ -335,8 +403,12 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
             result['statut'] = 'candidats_a_departager'
             result['candidats'] = candidats_directs[:5]
             result['famille'] = nature
+            if question_concurrence:
+                result['questions'] = [question_concurrence] + questions_profondeur
+                result['informations_manquantes'] = [question_concurrence['champ']]
             result['raison'] = f'objet détecté « {nature} », chapitre tarifaire {codes_prio[0]}'
-            result['questions'] = questions_profondeur
+            if not question_concurrence:
+                result['questions'] = questions_profondeur
             conforter(result['candidats'], preuves)
             return result
     if not family:
