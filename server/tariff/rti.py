@@ -81,7 +81,12 @@ def conforter(candidats: list[dict], textes: list[str], db_path: Path | None = N
                 exemples = [{'ref': row['ref'], 'pays': row['pays'], 'valide_jusqua': row['fin'],
                              'extrait': row['description'][:180]}
                             for _, row in retenus[:EXEMPLES_MAX]]
-                cand['rtc'] = {'nb': len(retenus), 'exemples': exemples}
+                # `recoupement` : nombre de mots utiles communs au meilleur avis.
+                # Sert à ordonner et à afficher la force de la preuve ; ne sert
+                # JAMAIS à trancher seul (mesuré V3.10.14 : sur « clavier », un
+                # avis couvre 8471 30 00 « machine avec clavier et écran »).
+                cand['rtc'] = {'nb': len(retenus), 'recoupement': retenus[0][0],
+                               'exemples': exemples}
                 cand['raisons'] = list(cand.get('raisons') or []) + [
                     f'conforté par {len(retenus)} renseignement(s) tarifaire(s) contraignant(s) '
                     f'— ex. {retenus[0][1]["ref"]} ({retenus[0][1]["pays"]})']

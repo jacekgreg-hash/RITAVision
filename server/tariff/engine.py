@@ -222,6 +222,56 @@ def _nature_depuis_ocr(ocr_text: list | None, nature: str) -> str:
     return nature
 
 
+# Écart de confiance en dessous duquel deux candidats sont une hésitation à
+# soumettre à l'utilisateur, et non un choix tranché par les preuves.
+ECART_HESITATION = 0.15
+
+
+def _assurer_question_de_departage(result: dict) -> None:
+    """§31.3 : plusieurs positions possibles = une question obligatoire.
+
+    Le moteur pouvait rendre quatre candidats avec `questions` vide : il hésitait
+    sans le dire, et l'utilisateur devait deviner le critère dans les
+    désignations officielles. Inversement, un candidat unique gardait le statut
+    « candidats_a_departager » alors qu'il n'y avait rien à départager.
+    """
+    candidats = result.get('candidats') or []
+    if not candidats or result.get('questions'):
+        return
+    if len(candidats) == 1:
+        result['statut'] = 'candidat_dominant'
+        result['informations_manquantes'] = []
+        return
+    # Une vraie hésitation : le second candidat est au niveau du premier. Un
+    # candidat nettement devant (0,60 contre 0,26) est un choix, pas un doute.
+    ecart = float(candidats[0].get('confiance') or 0) - float(candidats[1].get('confiance') or 0)
+    if ecart > ECART_HESITATION:
+        result['statut'] = 'candidat_dominant'
+        result['informations_manquantes'] = []
+        return
+    codes = ', '.join(c['code'] for c in candidats[:5])
+    # Les avis de classement ne tranchent pas seuls (V3.10.14 : sur « clavier »,
+    # un avis couvre 8471 30 00 « machine avec clavier et écran » et désignerait
+    # le mauvais code). Ils sont cités : l'utilisateur voit la preuve et décide.
+    avis = []
+    for c in candidats[:5]:
+        rtc = c.get('rtc') or {}
+        if rtc.get('nb'):
+            ref = (rtc.get('exemples') or [{}])[0].get('ref')
+            avis.append(f"{c['code']} : {rtc['nb']} avis similaire(s), ex. {ref}")
+        else:
+            avis.append(f"{c['code']} : aucun avis similaire")
+    result['questions'] = [{
+        'champ': 'criteres_complementaires',
+        'question': f"Plusieurs positions restent possibles ({codes}) : quel critère de "
+                    "leurs désignations officielles permet de les départager ? "
+                    "Avis de classement (indicatif, à vérifier dans la décision) — "
+                    + ' ; '.join(avis),
+        'impact': 'choix entre ' + codes,
+    }]
+    result['informations_manquantes'] = ['critère de départage entre ' + codes]
+
+
 def propose_classement(produit: dict, caption: str = '', ocr_text: list | None = None) -> dict:
     """Propose des positions tarifaires candidates (jamais une certitude).
 
@@ -410,6 +460,7 @@ def propose_classement(produit: dict, caption: str = '', ocr_text: list | None =
             if not question_concurrence:
                 result['questions'] = questions_profondeur
             conforter(result['candidats'], preuves)
+            _assurer_question_de_departage(result)
             return result
     if not family:
         # Aucune famille codée ne correspond : essai par désignation dans la
